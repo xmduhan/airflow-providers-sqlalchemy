@@ -23,3 +23,7 @@ class SqlalchemyHook(DbApiHook):
         conn_type = conn.extra_dejson.get('driver', conn.conn_type)
         return urlunsplit((conn_type, f'{login}{host}', schema, '', ''))
 
+    def get_conn(self):
+        """ """
+        return self.get_sqlalchemy_engine.connect().connection.connection
+
