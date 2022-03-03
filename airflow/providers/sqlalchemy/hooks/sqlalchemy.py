@@ -25,5 +25,5 @@ class SqlalchemyHook(DbApiHook):
 
     def get_conn(self):
         """ """
-        return self.get_sqlalchemy_engine.connect().connection.connection
+        return self.get_sqlalchemy_engine().connect().connection.connection
 
