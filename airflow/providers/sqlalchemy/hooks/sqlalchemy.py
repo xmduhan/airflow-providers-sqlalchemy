@@ -19,7 +19,7 @@ class SqlalchemyHook(DbApiHook):
         host = conn.host
         if conn.port is not None:
             host += f':{conn.port}'
-        schema = self.__schema or conn.schema or ''
+        schema = conn.schema or ''
         conn_type = conn.extra_dejson.get('driver', conn.conn_type)
         return urlunsplit((conn_type, f'{login}{host}', schema, '', ''))
 
