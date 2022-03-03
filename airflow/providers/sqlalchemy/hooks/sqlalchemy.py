@@ -1,12 +1,12 @@
 from airflow.hooks.dbapi import DbApiHook
 from urllib.parse import quote_plus, urlunsplit
 
-class SqlalchemyHook(DbApiHook):
+class SQLAlchemyHook(DbApiHook):
     """ """
     conn_name_attr = 'sqlalchemy_conn_id'
     default_conn_name = 'sqlalchemy'
     conn_type = 'sqlalchemy'
-    hook_name = 'Sqlalchemy'
+    hook_name = 'SQLAlchemy'
     supports_autocommit = True
 
 
