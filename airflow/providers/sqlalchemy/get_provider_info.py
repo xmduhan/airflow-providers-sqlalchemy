@@ -13,8 +13,11 @@ def get_provider_info():
                 'tags': ['software'],
             }
         ],
+        'operators': [
+            {'integration-name': 'Sqlalchemy', 'python-modules': ['airflow.providers.sqlalchemy.operators.sqlalchemy']}
+        ],
         'hooks': [
-            {'integration-name': 'Oracle', 'python-modules': ['airflow.providers.oracle.hooks.oracle']}
+            {'integration-name': 'Sqlalchemy', 'python-modules': ['airflow.providers.sqlalchemy.hooks.sqlalchemy']}
         ],
         'hook-class-names': ['airflow.providers.sqlalchemy.hooks.sqlalchemy.SqlalchemyHook'],
         'connection-types': [
