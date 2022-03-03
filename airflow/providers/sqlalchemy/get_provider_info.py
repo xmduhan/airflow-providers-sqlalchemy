@@ -20,7 +20,7 @@ def get_provider_info():
         'connection-types': [
             {
                 'hook-class-name': 'airflow.providers.sqlalchemy.hooks.sqlalchemy.SqlalchemyHook',
-                'connection-type': 'Sqlalchemy',
+                'connection-type': 'sqlalchemy',
             }
         ],
     }

@@ -1,6 +1,6 @@
 from setuptools import setup,find_packages
 setup(name='apache-airflow-providers-sqlalchemy',
-      version='0.1',
+      version='0.1.1',
       description='a small example',
       classifiers=[
         'Programming Language :: Python',
