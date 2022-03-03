@@ -9,7 +9,7 @@ from setuptools import find_namespace_packages, setup
 
 logger = logging.getLogger(__name__)
 
-version = '1.0.0'
+version = '0.1.3'
 
 my_dir = dirname(__file__)
 
@@ -32,7 +32,7 @@ def do_setup(version_suffix_for_pypi=''):
         packages=find_namespace_packages(include=['airflow.providers.sqlalchemy', 'airflow.providers.sqlalchemy.*']),
         zip_safe=False,
         include_package_data=True,
-        install_requires=['apache-airflow>=2.0.0a0', 'cx_Oracle>=5.1.2'],
+        install_requires=['apache-airflow>=2.0.0a0'],
         setup_requires=['setuptools', 'wheel'],
         extras_require={},
         classifiers=[
