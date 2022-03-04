@@ -59,21 +59,21 @@ class SyncTable(BaseOperator):
         des_engine = SQLAlchemyHook(conn_id=self.des_conn_id).get_sqlalchemy_engine()
         sync_table(
             src_db=src_engine,
-            src_table_name=self.src_table_name
-            des_db=des_engine
-            des_table_name=self.des_table_name
-            src_schema=self.src_schema
-            des_schema=self.des_schema
-            chunk_size=self.chunk_size
-            if_exists=self.if_exists
-            n_writers=self.n_writers
-            n_readers=self.n_readers
-            bucket_expr=self.bucket_expr
-            n_chunks=self.n_chunks
-            count=self.count
-            where=self.where
-            progress=self.progress        
-            worker_stats=self.worker_stats
+            src_table_name=self.src_table_name,
+            des_db=des_engine,
+            des_table_name=self.des_table_name,
+            src_schema=self.src_schema,
+            des_schema=self.des_schema,
+            chunk_size=self.chunk_size,
+            if_exists=self.if_exists,
+            n_writers=self.n_writers,
+            n_readers=self.n_readers,
+            bucket_expr=self.bucket_expr,
+            n_chunks=self.n_chunks,
+            count=self.count,
+            where=self.where,
+            progress=self.progress,
+            worker_stats=self.worker_stats,
             create_template=self.create_template
         )
 
