@@ -1,5 +1,6 @@
 from typing import Union, List, Optional, Mapping, Iterable
 from airflow.models import BaseOperator
+from airflow.hooks.base import BaseHook 
 from . import tools
 
 class BatchSQLOperator(BaseOperator):
@@ -8,9 +9,7 @@ class BatchSQLOperator(BaseOperator):
     template_ext = ('.sql',)
 
     def __init__(
-        self, 
-        sql: Union[str, List[str]],
-        get_hook: callable=lambda : None,
+        self, sql, conn_id=None,
         parameters: Optional[Union[Mapping, Iterable]]=None,
         autocommit: bool=True,
         **kwargs
@@ -18,7 +17,7 @@ class BatchSQLOperator(BaseOperator):
         """ """
         super().__init__(**kwargs)
         self.sql = sql     
-        self.get_hook = get_hook
+        self.conn_id = conn_id
         self.autocommit = autocommit
         self.parameters = parameters         
     
@@ -32,7 +31,11 @@ class BatchSQLOperator(BaseOperator):
     
     def execute(self, context) -> None:
         """ """
-        self.hook = self.get_hook()
+        if self.conn_id is not None:
+            conn = BaseHook.get_connection(self.conn_id)
+            self.hook = conn.get_hook()
+        else:
+            self.hook = None
         try:
             sql = self.sql
             if isinstance(sql, str):
