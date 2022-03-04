@@ -1,5 +1,4 @@
 
-from imp import source_from_cache
 from airflow.models import BaseOperator
 from airflow.providers.sqlalchemy.hooks.sqlalchemy import SQLAlchemyHook
 from .syntb import sync_table
