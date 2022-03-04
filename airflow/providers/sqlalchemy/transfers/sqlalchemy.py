@@ -9,24 +9,6 @@ class SyncTable(BaseOperator):
     """ """
 
     def __init__(
-    """ 
-    `src_conn_id`  SQLAlchemyHook Id to src database
-    `src_table_name` src table name
-    `des_conn_id`  SQLAlchemyHook Id to des database
-    `des_table_name` des table name
-    `if_exists` {'error', 'keep', 'drop'}
-    `n_writers` workers for insert data
-    `n_reader` workers for select data
-    `bucket_expr` used in select sql, result value must be [0, 1, 2, ..., n_reader-1]
-        it splits select result into buckets.
-    `bucket_expr` how to split data into buckets, must specify if n_readers > 1
-    `n_chunks` specify chunks to fetch, just for testing running parameters for big table
-    `count` need count table before sync?
-    `where` add conditions for data selection
-    `progress` need display progress info?
-    `worker_stats` need print worker stats info after running
-    `create_template` for add extern create options, eg: tablespace, partitions, hash key ...
-    """
         self,
         src_conn_id, src_table_name, des_conn_id, des_table_name, 
         src_schema=None, des_schema=None, chunk_size=10000,
@@ -35,6 +17,24 @@ class SyncTable(BaseOperator):
         create_template='create table {schema}."{table_name}" ({column_list})',
         **kwargs
     ):
+        """ 
+        `src_conn_id`  SQLAlchemyHook Id to src database
+        `src_table_name` src table name
+        `des_conn_id`  SQLAlchemyHook Id to des database
+        `des_table_name` des table name
+        `if_exists` {'error', 'keep', 'drop'}
+        `n_writers` workers for insert data
+        `n_reader` workers for select data
+        `bucket_expr` used in select sql, result value must be [0, 1, 2, ..., n_reader-1]
+            it splits select result into buckets.
+        `bucket_expr` how to split data into buckets, must specify if n_readers > 1
+        `n_chunks` specify chunks to fetch, just for testing running parameters for big table
+        `count` need count table before sync?
+        `where` add conditions for data selection
+        `progress` need display progress info?
+        `worker_stats` need print worker stats info after running
+        `create_template` for add extern create options, eg: tablespace, partitions, hash key ...
+        """
         super().__init__(**kwargs)
         self.src_conn_id = src_conn_id
         self.src_table_name = src_table_name
