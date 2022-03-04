@@ -4,7 +4,8 @@ import zmq
 import uuid
 import types
 import yaml
-import multiprocessing
+# from multiprocessing import Process
+from billiard.context import Process
 import shutil
 import tempfile
 import sqlalchemy as sa
@@ -294,7 +295,7 @@ def sync_table(
     readers = zmq.Poller()
     reader_processes = []
     for tid in range(n_readers):
-        process = multiprocessing.Process(
+        process = Process(
             target=reader_routine,
             args=(tid, path, src_engine, select_sql, chunk_size)
         )
@@ -313,7 +314,7 @@ def sync_table(
     writer_processes = []
     for tid in range(n_writers):
         # Create writer threads
-        process = multiprocessing.Process(
+        process = Process(
             target=writer_routine, 
             args=(tid, path, des_engine, insert_sql, chunk_size)
         )
