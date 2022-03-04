@@ -54,8 +54,8 @@ class SyncTable(BaseOperator):
         self.create_template = create_template
 
     def execute(self, context) -> None:
-        src_engine = SQLAlchemyHook(conn_id=self.src_conn_id).get_sqlalchemy_engine()
-        des_engine = SQLAlchemyHook(conn_id=self.des_conn_id).get_sqlalchemy_engine()
+        src_engine = SQLAlchemyHook(sqlalchemy_conn_id=self.src_conn_id).get_sqlalchemy_engine()
+        des_engine = SQLAlchemyHook(sqlalchemy_conn_id=self.des_conn_id).get_sqlalchemy_engine()
         sync_table(
             src_db=src_engine,
             src_table_name=self.src_table_name,
