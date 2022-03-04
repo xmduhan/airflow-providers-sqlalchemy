@@ -9,6 +9,24 @@ class SyncTable(BaseOperator):
     """ """
 
     def __init__(
+    """ 
+    `src_conn_id`  SQLAlchemyHook Id to src database
+    `src_table_name` src table name
+    `des_conn_id`  SQLAlchemyHook Id to des database
+    `des_table_name` des table name
+    `if_exists` {'error', 'keep', 'drop'}
+    `n_writers` workers for insert data
+    `n_reader` workers for select data
+    `bucket_expr` used in select sql, result value must be [0, 1, 2, ..., n_reader-1]
+        it splits select result into buckets.
+    `bucket_expr` how to split data into buckets, must specify if n_readers > 1
+    `n_chunks` specify chunks to fetch, just for testing running parameters for big table
+    `count` need count table before sync?
+    `where` add conditions for data selection
+    `progress` need display progress info?
+    `worker_stats` need print worker stats info after running
+    `create_template` for add extern create options, eg: tablespace, partitions, hash key ...
+    """
         self,
         src_conn_id, src_table_name, des_conn_id, des_table_name, 
         src_schema=None, des_schema=None, chunk_size=10000,
@@ -41,7 +59,22 @@ class SyncTable(BaseOperator):
         des_engine = SQLAlchemyHook(conn_id=self.des_conn_id).get_sqlalchemy_engine()
         sync_table(
             src_db=src_engine,
-
+            src_table_name=self.src_table_name
+            des_db=des_engine
+            des_table_name=self.des_table_name
+            src_schema=self.src_schema
+            des_schema=self.des_schema
+            chunk_size=self.chunk_size
+            if_exists=self.if_exists
+            n_writers=self.n_writers
+            n_readers=self.n_readers
+            bucket_expr=self.bucket_expr
+            n_chunks=self.n_chunks
+            count=self.count
+            where=self.where
+            progress=self.progress        
+            worker_stats=self.worker_stats
+            create_template=self.create_template
         )
 
 
