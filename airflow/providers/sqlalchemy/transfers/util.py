@@ -2,7 +2,6 @@ import sqlalchemy
 from sqlalchemy.types import TypeEngine, UserDefinedType, NULLTYPE
 import types
 import inspect
-import typing
 from typing import Any
 from typing import Optional
 from typing import Set
@@ -122,3 +121,11 @@ def as_generic(ct, allow_nulltype=False):
     return constructor_copy(ct, generic_type_affinity(ct))
 
 as_generic = (lambda x: x.as_generic(x)) if sqlalchemy.__version__ >= '1.4' else as_generic
+
+def has_table(engine, table_name, schema):
+    """ """
+    if sqlalchemy.__version__ >= "1.4":
+        inspector = sqlalchemy.inspect(engine)
+        return inspector.has_table(table_name, schema)
+    else:
+        return engine.dialect.has_table(engine, table_name, schema)

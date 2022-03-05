@@ -9,7 +9,7 @@ from billiard.context import Process
 import shutil
 import tempfile
 import sqlalchemy as sa
-from sqlalchemy import create_engine, MetaData, Table, inspect, func, select, insert
+from sqlalchemy import create_engine, MetaData, Table, func, select, insert
 from sqlalchemy.engine import Engine
 from sqlalchemy.schema import CreateTable
 from datetime import datetime
@@ -19,7 +19,7 @@ from time import process_time
 from collections import Counter, defaultdict
 from functools import reduce
 from operator import add
-from .util import as_generic
+from .util import as_generic, has_table
 
 if sa.__version__ < '1.4':
     Table.to_metadata = Table.tometadata
@@ -62,7 +62,7 @@ def writer_routine(tid, path, engine, insert_sql, chunk_size):
     # Perpare database resource
     engine = create_engine(engine.url)
     connection = engine.connect()
-    dbapi = connection.connection.dbapi_connection
+    dbapi = connection.connection.connection
     cursor = dbapi.cursor()
 
     def executemany(cursor, sql, argslist):
@@ -135,7 +135,7 @@ def reader_routine(tid, path, engine, select_sql, chunk_size):
     # Perpare database resource
     engine = create_engine(engine.url)
     connection = engine.connect()
-    dbapi = connection.connection.dbapi_connection
+    dbapi = connection.connection.connection
     cursor = dbapi.cursor()
 
     # Execuate sql 
@@ -231,8 +231,7 @@ def sync_table(
     des_meta_data = MetaData(bind=des_engine)
     des_table = src_table.to_metadata(
         des_meta_data, schema=des_schema, name=des_table_name)
-    inspector = inspect(des_engine)
-    if inspector.has_table(des_table_name, des_schema):
+    if has_table(des_table_name, des_schema):
         if if_exists == 'drop':
             des_table.drop()
 
@@ -250,7 +249,7 @@ def sync_table(
             column_list=column_list
         )
         create_sql = str(create_sql)
-        des_dbapi = des_engine.connect().connection.dbapi_connection
+        des_dbapi = des_engine.connect().connection.connection
         des_cursor = des_dbapi.cursor()
         des_cursor.execute(create_sql)
         des_dbapi.commit()
@@ -258,9 +257,9 @@ def sync_table(
     # Try to count it if need
     if count:
         print(f'Counting table {src_table.fullname} ... ', end='')
-        src_dbapi = src_engine.connect().connection.dbapi_connection
+        src_dbapi = src_engine.connect().connection.connection
         src_cursor = src_dbapi.cursor()
-        count_sql = select(func.count()).select_from(src_table)
+        count_sql = select([func.count()]).select_from(src_table)
         count_sql = count_sql.where(sa.text(where))
         count_sql = str(count_sql)
         src_cursor.execute(count_sql)
