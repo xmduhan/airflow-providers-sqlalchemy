@@ -19,6 +19,7 @@ from time import process_time
 from collections import Counter, defaultdict
 from functools import reduce
 from operator import add
+from .util import as_generic
 
 
 
@@ -224,7 +225,7 @@ def sync_table(
     src_table = Table(src_table_name, src_meta_data, 
         autoload=True, resolve_fks=False, schema=src_schema)
     for column in src_table.columns:
-        column.type = column.type.as_generic()
+        column.type = as_generic(column.type)
 
     
     # Create table in des database
