@@ -21,8 +21,8 @@ from functools import reduce
 from operator import add
 from .util import as_generic
 
-
-
+if sa.__version__ < '1.4':
+    Table.to_metadata = Table.tometadata
 
 # A little operation to ibm_db_sa
 try:
@@ -226,7 +226,6 @@ def sync_table(
         autoload=True, resolve_fks=False, schema=src_schema)
     for column in src_table.columns:
         column.type = as_generic(column.type)
-
     
     # Create table in des database
     des_meta_data = MetaData(bind=des_engine)
