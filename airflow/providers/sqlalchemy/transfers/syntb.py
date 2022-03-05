@@ -231,7 +231,7 @@ def sync_table(
     des_meta_data = MetaData(bind=des_engine)
     des_table = src_table.to_metadata(
         des_meta_data, schema=des_schema, name=des_table_name)
-    if has_table(des_table_name, des_schema):
+    if has_table(des_engine, des_table_name, des_schema):
         if if_exists == 'drop':
             des_table.drop()
 
