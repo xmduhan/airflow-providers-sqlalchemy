@@ -67,62 +67,65 @@ def writer_routine(tid, path, engine, insert_sql, chunk_size):
 
     def executemany(cursor, sql, argslist):
         cursor.executemany(sql, argslist)
-
-    # Optimization for postgresql
-    if engine.dialect.name == 'postgresql':
-        from psycopg2.extras import execute_batch
-        def executemany(cursor, sql, argslist):
-            execute_batch(cursor, sql, argslist, page_size=chunk_size)
-    
-    # If paramstyle if pyformat, 
-    # Change it to ANSI C for call executemany with tuple list
-    if engine.dialect.paramstyle == 'pyformat':
-        insert_sql = insert_sql % defaultdict(lambda : '%s')
-    # print(insert_sql)
-    
-    # Wait for startup signal
-    recv = resp.recv_pyobj()
-    resp.send_pyobj({
-        'result': 'ok',
-        'name': f'writer[{tid}]', 
-        'times': {'wall_time': 0,'cpu_time': 0, 'count': 0}
-    })
-
-    while True:
-        recv = rows = resp.recv_pyobj()
-        if recv == 'quit':
-            # print(f'writer[{tid}]: recv(): quit')
-            break
-
-        wall_time_begin = timer()
-        cpu_time_begin = process_time()
-
-        # print(f'writer[{tid}]: recv()=[{len(rows)}]')
-        # Insert rows into table
+    try:
+        # Optimization for postgresql
+        if engine.dialect.name == 'postgresql':
+            from psycopg2.extras import execute_batch
+            def executemany(cursor, sql, argslist):
+                execute_batch(cursor, sql, argslist, page_size=chunk_size)
+        
+        # If paramstyle if pyformat, 
+        # Change it to ANSI C for call executemany with tuple list
+        if engine.dialect.paramstyle == 'pyformat':
+            insert_sql = insert_sql % defaultdict(lambda : '%s')
         # print(insert_sql)
-        executemany(cursor, insert_sql, rows)
-        dbapi.commit()
-
-        cpu_time_end = process_time()
-        wall_time_end = timer()
-        wall_time = wall_time_end - wall_time_begin
-        cpu_time = cpu_time_end - cpu_time_begin
-
-        # Send reply back to client
+        
+        # Wait for startup signal
+        recv = resp.recv_pyobj()
         resp.send_pyobj({
             'result': 'ok',
             'name': f'writer[{tid}]', 
-            'times': {
-                'wall_time': wall_time,
-                'cpu_time': cpu_time,
-                'count': 1
-            },
-            'rowcount': len(rows)
+            'times': {'wall_time': 0,'cpu_time': 0, 'count': 0}
         })
-     
-    resp.close()
-    context.destroy()
-    connection.close()
+
+        while True:
+            recv = rows = resp.recv_pyobj()
+            if recv == 'quit':
+                # print(f'writer[{tid}]: recv(): quit')
+                break
+
+            wall_time_begin = timer()
+            cpu_time_begin = process_time()
+
+            # print(f'writer[{tid}]: recv()=[{len(rows)}]')
+            # Insert rows into table
+            # print(insert_sql)
+            executemany(cursor, insert_sql, rows)
+            dbapi.commit()
+
+            cpu_time_end = process_time()
+            wall_time_end = timer()
+            wall_time = wall_time_end - wall_time_begin
+            cpu_time = cpu_time_end - cpu_time_begin
+
+            # Send reply back to client
+            resp.send_pyobj({
+                'result': 'ok',
+                'name': f'writer[{tid}]', 
+                'times': {
+                    'wall_time': wall_time,
+                    'cpu_time': cpu_time,
+                    'count': 1
+                },
+                'rowcount': len(rows)
+            }) 
+    except Exception as e:
+        print(f'writer[{tid}]: {e}')
+    finally:
+        connection.close()
+        engine.dispose()
+        resp.close()
+        context.destroy()
 
 
 def reader_routine(tid, path, engine, select_sql, chunk_size):
@@ -136,54 +139,56 @@ def reader_routine(tid, path, engine, select_sql, chunk_size):
     engine = create_engine(engine.url)
     connection = engine.connect()
     dbapi = connection.connection.connection
-    cursor = dbapi.cursor()
+    try:
+        # Execuate sql 
+        cursor = dbapi.cursor()
+        cursor.execute(select_sql, [tid])
 
-    # Execuate sql 
-    cursor = dbapi.cursor()
-    cursor.execute(select_sql, [tid])
-
-    # Wait for startup signal
-    recv = resp.recv_pyobj()
-
-    wall_time_begin = timer()
-    cpu_time_begin = process_time()
-    rows = cursor.fetchmany(chunk_size)
-    while rows:
-        # Calculate times
-        cpu_time_end = process_time()
-        wall_time_end = timer()
-        wall_time = wall_time_end - wall_time_begin
-        cpu_time = cpu_time_end - cpu_time_begin
-
-        # Send reply back to client
-        #  print(f'reader[{tid}]: send()=[{len(rows)}]')
-        resp.send_pyobj({
-            'result': 'ok', 
-            'rows': rows,
-            'name': f'reader[{tid}]', 
-            'times': {
-                'wall_time': wall_time,
-                'cpu_time': cpu_time,
-                'count': 1
-            }
-        })
-
-        # Wait for next run signal
+        # Wait for startup signal
         recv = resp.recv_pyobj()
-        if recv == 'quit':
-            break
 
-        # Go fetch next rows
         wall_time_begin = timer()
         cpu_time_begin = process_time()
         rows = cursor.fetchmany(chunk_size)
+        while rows:
+            # Calculate times
+            cpu_time_end = process_time()
+            wall_time_end = timer()
+            wall_time = wall_time_end - wall_time_begin
+            cpu_time = cpu_time_end - cpu_time_begin
 
-    # Reach Here mean rows is []
-    resp.send_pyobj({'result': 'quit'})
+            # Send reply back to client
+            #  print(f'reader[{tid}]: send()=[{len(rows)}]')
+            resp.send_pyobj({
+                'result': 'ok', 
+                'rows': rows,
+                'name': f'reader[{tid}]', 
+                'times': {
+                    'wall_time': wall_time,
+                    'cpu_time': cpu_time,
+                    'count': 1
+                }
+            })
 
-    resp.close()
-    context.destroy()
-    connection.close()
+            # Wait for next run signal
+            recv = resp.recv_pyobj()
+            if recv == 'quit':
+                break
+
+            # Go fetch next rows
+            wall_time_begin = timer()
+            cpu_time_begin = process_time()
+            rows = cursor.fetchmany(chunk_size)
+
+        # Reach Here mean rows is []
+        resp.send_pyobj({'result': 'quit'})
+    except Exception as e:
+        print(f'reader[{tid}]: {e}')
+    finally:
+        connection.close()
+        engine.dispose()
+        resp.close()
+        context.destroy()
     # print(f'reader[{tid}]: quit')
 
 
@@ -290,6 +295,9 @@ def sync_table(
     insert_sql = str(insert_sql)
     # print(insert_sql)
 
+    # Breath detection
+    breath = {}
+
     # Create Reader processes
     readers = zmq.Poller()
     reader_processes = []
@@ -304,9 +312,11 @@ def sync_table(
         reader = context.socket(zmq.REQ)
         reader.connect(f'ipc://{path}/reader[{tid}].ipc')
         reader.send_pyobj('go')
+        breath[reader] = timer()
 
         readers.register(reader, zmq.POLLIN)
         reader_processes.append(process)
+        
     
     # Create writer processes
     writers = zmq.Poller()
@@ -324,6 +334,8 @@ def sync_table(
         writer = context.socket(zmq.REQ)
         writer.connect(f'ipc://{path}/writer[{tid}].ipc')
         writer.send_pyobj('go')
+        breath[writer] = timer()
+
         writers.register(writer, zmq.POLLIN)
         writer_processes.append(process)
 
@@ -370,8 +382,15 @@ def sync_table(
                                     break
                     else:
                         reader.send_pyobj('quit')
-
-
+        current_time = timer()
+        for k in breath:
+            if current_time - breath[k] > 60:
+                # Breath check timeout
+                print('Fatal: Breath check timeout')
+                for process in reader_processes + writer_processes:
+                    process.terminate()
+                    return 
+                    
     # Send all writer quit signal
     for writer, _ in writers.sockets:
         writer_recv = writer.recv_pyobj()
