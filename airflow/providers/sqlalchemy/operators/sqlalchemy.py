@@ -20,6 +20,7 @@ class BatchSQLOperator(BaseOperator):
         self.conn_id = conn_id
         self.autocommit = autocommit
         self.parameters = parameters         
+        self.hook = None
     
     def do_execute(self, sql):
         sql = sql.strip()
