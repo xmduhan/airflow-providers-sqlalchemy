@@ -7,7 +7,7 @@ class SQLAlchemyHook(DbApiHook):
     default_conn_name = 'sqlalchemy'
     conn_type = 'sqlalchemy'
     hook_name = 'SQLAlchemy'
-    supports_autocommit = True
+    supports_autocommit = False
 
 
     def get_uri(self) -> str:

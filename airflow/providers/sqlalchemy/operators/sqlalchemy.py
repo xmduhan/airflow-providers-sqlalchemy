@@ -24,25 +24,20 @@ class BatchSQLOperator(BaseOperator):
     def do_execute(self, sql):
         sql = sql.strip()
         # print(f'sql:{sql}')
-        if self.hook is None:
+        if self.conn_id is None:
             self.log.info(f'Print statement: \n{sql}, parameters:{self.parameters}')
         else:
+            if self.hook is None:
+                conn = BaseHook.get_connection(self.conn_id)
+                self.hook = conn.get_hook()
             self.hook.run(f'\n{sql}', autocommit=self.autocommit, parameters=self.parameters)
     
     def execute(self, context) -> None:
         """ """
-        if self.conn_id is not None:
-            conn = BaseHook.get_connection(self.conn_id)
-            self.hook = conn.get_hook()
-        else:
-            self.hook = None
-        try:
-            sql = self.sql
-            if isinstance(sql, str):
-                contents = [sql]
+        sql = self.sql
+        if isinstance(sql, str):
+            contents = [sql]
 
-            for i, content in enumerate(contents):
-                for sql in tools.split(content, keep_delimmiter=False):
-                    self.do_execute(sql)
-        finally:
-            self.hook = None
+        for i, content in enumerate(contents):
+            for sql in tools.split(content, keep_delimmiter=False):
+                self.do_execute(sql)
