@@ -351,14 +351,14 @@ def sync_table(
     n_rows_inserted = 0
     def print_progress():
         elapsed_seconds = timer() - wall_time_begin
-        rows_per_second = n_rows_inserted / elapsed_seconds
+        rows_per_second = round(n_rows_inserted / elapsed_seconds)
         if progress:
             pct = '?' if n_total_rows is None else round(n_rows_inserted / n_total_rows * 100, 2)
             print(
                 f'[{n_chunks_inserted}]: '
                 f'({n_rows_inserted}/{n_total_rows or "?"}) '
                 f'rows inserted ({pct}%) '
-                f'elapsed seconds: {elapsed_seconds} '
+                f'elapsed seconds: {elapsed_seconds: .2f} '
                 f'rows/sencod: {rows_per_second} '
             )
 
