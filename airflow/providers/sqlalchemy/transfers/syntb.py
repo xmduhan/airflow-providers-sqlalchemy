@@ -257,16 +257,19 @@ def sync_table(
             column_list=column_list
         )
         create_sql = str(create_sql)
-        des_dbapi = des_engine.connect().connection.connection
+        des_connection = des_engine.connect()
+        des_dbapi = des_connection.connection.connection
         des_cursor = des_dbapi.cursor()
         des_cursor.execute(create_sql)
         des_dbapi.commit()
-        des_dbapi.close()
+        des_connection.close()
+        des_engine.dispose()
 
     # Try to count it if need
     if count:
         print(f'Counting table {src_table.fullname} ... ', end='')
-        src_dbapi = src_engine.connect().connection.connection
+        src_connection = src_engine.connect()
+        src_dbapi = src_connection.connection.connection
         src_cursor = src_dbapi.cursor()
         count_sql = select([func.count()]).select_from(src_table)
         count_sql = count_sql.where(sa.text(where))
@@ -275,7 +278,8 @@ def sync_table(
         n_total_rows = src_cursor.fetchone()[0]
         print(f'(ok)')
         print(f'Total rows: {n_total_rows}')
-        src_dbapi.close()
+        src_connection.close()
+        src_engine.dispose()
     else:
         n_total_rows = None
 
@@ -346,12 +350,16 @@ def sync_table(
     n_chunks_inserted = 0
     n_rows_inserted = 0
     def print_progress():
+        elapsed_seconds = timer() - wall_time_begin
+        rows_per_second = n_rows_inserted / elapsed_seconds
         if progress:
             pct = '?' if n_total_rows is None else round(n_rows_inserted / n_total_rows * 100, 2)
             print(
                 f'[{n_chunks_inserted}]: '
-                f'({n_rows_inserted}/{n_total_rows or "?"})'
-                f' rows inserted ({pct}%)'
+                f'({n_rows_inserted}/{n_total_rows or "?"}) '
+                f'rows inserted ({pct}%) '
+                f'elapsed seconds: {elapsed_seconds} '
+                f'rows/sencod: {rows_per_second} '
             )
 
     def raise_timeout_exception():
