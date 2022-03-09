@@ -362,10 +362,22 @@ def sync_table(
                 f'rows/sencod: {rows_per_second} '
             )
 
-    def raise_timeout_exception():
-        print('Fatal: Time out check fail')
+    def clean():
+        """ Do clean work """
         for process in reader_processes + writer_processes:
             process.terminate() 
+
+        for writer, _ in writers.sockets:
+            writer.close()
+
+        for reader, _ in readers.sockets:
+            reader.close()
+
+        context.destroy()
+        tempdir.cleanup()
+
+    def raise_timeout_exception():
+        print('Fatal: Time out check fail')
         raise Exception('Timeout Exception!')
 
     def writer_generator():
@@ -375,74 +387,62 @@ def sync_table(
                 i += 1
                 if flag == zmq.POLLIN:
                     yield writer
-
             if i == 0:
                 raise_timeout_exception()
     wg = writer_generator() 
 
-    # Data fetch and insert loop
-    n_reader_alive = n_readers
-    while n_reader_alive:
-        # Drive reader fetch data until reach endpoint
-        i = 0
-        for reader, flag in dict(readers.poll(1000 * timeout_seconds)).items():
-            i += 1
-            if flag == zmq.POLLIN:
-                reader_recv = reader.recv_pyobj()
+    try:
+        # Data fetch and insert loop
+        n_reader_alive = n_readers
+        while n_reader_alive:
+            # Drive reader fetch data until reach endpoint
+            i = 0
+            for reader, flag in dict(readers.poll(1000 * timeout_seconds)).items():
+                i += 1
+                if flag == zmq.POLLIN:
+                    reader_recv = reader.recv_pyobj()
 
-                if reader_recv['result'] == 'quit':
-                    n_reader_alive -= 1
+                    if reader_recv['result'] == 'quit':
+                        n_reader_alive -= 1
 
-                if reader_recv['result'] == 'ok':
-                    n_chunks_fetched += 1
-                    if n_chunks_fetched <= (n_chunks or sys.maxsize):
-                        reader.send_pyobj('go')
-                        timeout[reader] = timer()
-                        worker_times[reader_recv['name']].append(reader_recv['times'])
+                    if reader_recv['result'] == 'ok':
+                        n_chunks_fetched += 1
+                        if n_chunks_fetched <= (n_chunks or sys.maxsize):
+                            reader.send_pyobj('go')
+                            timeout[reader] = timer()
+                            worker_times[reader_recv['name']].append(reader_recv['times'])
 
-                        writer = next(wg)
-                        writer_recv = writer.recv_pyobj()
-                        writer.send_pyobj(reader_recv['rows'])
-                        timeout[writer] = timer()
-                        worker_times[writer_recv['name']].append(writer_recv['times'])
-                        if writer_recv.get('rowcount') is not None:
-                            n_rows_inserted += writer_recv['rowcount']
-                            n_chunks_inserted += 1
-                            print_progress()
-                    else:
-                        reader.send_pyobj('quit')
-        if i == 0:
-            raise_timeout_exception()
-
-        current_time = timer()
-        for t in timeout.values():
-            # Timeout check
-            if current_time - t > timeout_seconds:
+                            writer = next(wg)
+                            writer_recv = writer.recv_pyobj()
+                            writer.send_pyobj(reader_recv['rows'])
+                            timeout[writer] = timer()
+                            worker_times[writer_recv['name']].append(writer_recv['times'])
+                            if writer_recv.get('rowcount') is not None:
+                                n_rows_inserted += writer_recv['rowcount']
+                                n_chunks_inserted += 1
+                                print_progress()
+                        else:
+                            reader.send_pyobj('quit')
+            if i == 0:
                 raise_timeout_exception()
-                    
-    # Send all writer quit signal
-    for writer, _ in writers.sockets:
-        writer_recv = writer.recv_pyobj()
-        if writer_recv.get('rowcount') is not None:
-            n_chunks_inserted += 1
-            n_rows_inserted += writer_recv['rowcount']
-            print_progress()
-        worker_times[writer_recv['name']].append(writer_recv['times'])
-        writer.send_pyobj('quit')
 
-    # Wait all process shutdown
-    for process in reader_processes + writer_processes:
-        process.join()
-    
-    # Do clear work
-    for writer, _ in writers.sockets:
-        writer.close()
-
-    for reader, _ in readers.sockets:
-        reader.close()
-
-    context.destroy()
-    tempdir.cleanup()
+            current_time = timer()
+            for t in timeout.values():
+                # Timeout check
+                if current_time - t > timeout_seconds:
+                    raise_timeout_exception()
+                        
+        # Send all writer quit signal
+        for writer, _ in writers.sockets:
+            writer_recv = writer.recv_pyobj()
+            if writer_recv.get('rowcount') is not None:
+                n_chunks_inserted += 1
+                n_rows_inserted += writer_recv['rowcount']
+                print_progress()
+            worker_times[writer_recv['name']].append(writer_recv['times'])
+            writer.send_pyobj('quit')
+    finally:
+        clean()
     
     wall_time_end = timer()
     wall_time = wall_time_end - wall_time_begin
