@@ -122,6 +122,7 @@ def writer_routine(tid, path, engine, insert_sql, chunk_size):
     except Exception as e:
         print(f'writer[{tid}]: {e}')
     finally:
+        print(f'writer[{tid}]: connection is closed')
         connection.close()
         engine.dispose()
         resp.close()
@@ -185,6 +186,7 @@ def reader_routine(tid, path, engine, select_sql, chunk_size):
     except Exception as e:
         print(f'reader[{tid}]: {e}')
     finally:
+        print(f'reader[{tid}]: connection is closed')
         connection.close()
         engine.dispose()
         resp.close()
@@ -197,7 +199,8 @@ def sync_table(
         src_schema=None, des_schema=None, chunk_size=2000,
         if_exists='error', n_writers=1, n_readers=1, bucket_expr=0, 
         n_chunks=None, count=True, where='', progress=True, worker_stats=True,
-        create_template='create table {schema}."{table_name}" ({column_list})'
+        create_template='create table {schema}."{table_name}" ({column_list})',
+        timeout_seconds=60
     ):
     """ 
     `src_db`, `des_db` sqlalchemy connect string or engine
@@ -295,8 +298,8 @@ def sync_table(
     insert_sql = str(insert_sql)
     # print(insert_sql)
 
-    # Breath detection
-    breath = {}
+    # timeout
+    timeout = {}
 
     # Create Reader processes
     readers = zmq.Poller()
@@ -312,7 +315,6 @@ def sync_table(
         reader = context.socket(zmq.REQ)
         reader.connect(f'ipc://{path}/reader[{tid}].ipc')
         reader.send_pyobj('go')
-        breath[reader] = timer()
 
         readers.register(reader, zmq.POLLIN)
         reader_processes.append(process)
@@ -334,7 +336,6 @@ def sync_table(
         writer = context.socket(zmq.REQ)
         writer.connect(f'ipc://{path}/writer[{tid}].ipc')
         writer.send_pyobj('go')
-        breath[writer] = timer()
 
         writers.register(writer, zmq.POLLIN)
         writer_processes.append(process)
@@ -351,11 +352,32 @@ def sync_table(
                 f' rows inserted ({pct}%)'
             )
 
+    def raise_timeout_exception():
+        print('Fatal: Time out check fail')
+        for process in reader_processes + writer_processes:
+            process.terminate() 
+        raise Exception('Timeout Exception!')
+
+    def writer_generator():
+        while True: 
+            i = 0
+            for writer, flag in dict(writers.poll(1000 * timeout_seconds)).items():
+                i += 1
+                if flag == zmq.POLLIN:
+                    writer_recv = writer.recv_pyobj()
+                    if writer_recv['result'] == 'ok':
+                        yield writer
+            if i == 0:
+                raise_timeout_exception()
+    wg = writer_generator() 
+
     # Data fetch and insert loop
     n_reader_alive = n_readers
     while n_reader_alive:
         # Drive reader fetch data until reach endpoint
-        for reader, flag in dict(readers.poll()).items():
+        i = 0
+        for reader, flag in dict(readers.poll(1000 * timeout_seconds)).items():
+            i += 1
             if flag == zmq.POLLIN:
                 reader_recv = reader.recv_pyobj()
 
@@ -366,30 +388,29 @@ def sync_table(
                     n_chunks_fetched += 1
                     if n_chunks_fetched <= (n_chunks or sys.maxsize):
                         reader.send_pyobj('go')
+                        timeout[reader] = timer()
                         worker_times[reader_recv['name']].append(reader_recv['times'])
 
-                        # Drive writer to write data 
-                        for writer, flag in dict(writers.poll()).items():
-                            if flag == zmq.POLLIN:
-                                writer_recv = writer.recv_pyobj()
-                                if writer_recv['result'] == 'ok':
-                                    writer.send_pyobj(reader_recv['rows'])
-                                    worker_times[writer_recv['name']].append(writer_recv['times'])
-                                    if writer_recv.get('rowcount') is not None:
-                                        n_rows_inserted += writer_recv['rowcount']
-                                        n_chunks_inserted += 1
-                                        print_progress()
-                                    break
+                        writer = next(wg)
+                        writer.send_pyobj(reader_recv['rows'])
+                        timeout[writer] = timer()
+                        worker_times[writer_recv['name']].append(writer_recv['times'])
+                        if writer_recv.get('rowcount') is not None:
+                            n_rows_inserted += writer_recv['rowcount']
+                            n_chunks_inserted += 1
+                            print_progress()
+                        break
+
                     else:
                         reader.send_pyobj('quit')
+        if i == 0:
+            raise_timeout_exception()
+
         current_time = timer()
-        for k in breath:
-            if current_time - breath[k] > 60:
-                # Breath check timeout
-                print('Fatal: Breath check timeout')
-                for process in reader_processes + writer_processes:
-                    process.terminate()
-                    return 
+        for t in timeout.values():
+            # Timeout check
+            if current_time - t > timeout_seconds:
+                raise_timeout_exception()
                     
     # Send all writer quit signal
     for writer, _ in writers.sockets:
