@@ -261,6 +261,7 @@ def sync_table(
         des_cursor = des_dbapi.cursor()
         des_cursor.execute(create_sql)
         des_dbapi.commit()
+        des_dbapi.close()
 
     # Try to count it if need
     if count:
@@ -274,6 +275,7 @@ def sync_table(
         n_total_rows = src_cursor.fetchone()[0]
         print(f'(ok)')
         print(f'Total rows: {n_total_rows}')
+        src_dbapi.close()
     else:
         n_total_rows = None
 
