@@ -173,18 +173,14 @@ def reader_routine(tid, path, engine, select_sql, chunk_size):
             })
 
             # Wait for next run signal
-            print(f'reader[{tid}]: before resp.recv_pyobj()')
             recv = resp.recv_pyobj()
-            print(f'reader[{tid}]: after  resp.recv_pyobj()')
             if recv == 'quit':
                 break
 
             # Go fetch next rows
             wall_time_begin = timer()
             cpu_time_begin = process_time()
-            print(f'reader[{tid}]: before fetchmany()')
             rows = cursor.fetchmany(chunk_size)
-            print(f'reader[{tid}]: after  fetchmany()')
         # Reach Here mean rows is []
         resp.send_pyobj({'result': 'quit'})
     except Exception as e:
@@ -379,19 +375,11 @@ def sync_table(
             except: pass
             reader.close()
 
-        print('---------clean 0 --------')
+        sleep(1)
+
         for process in reader_processes + writer_processes:
-            process.terminate() 
-
-        sleep(5)
-
-        print('---------clean 1 --------')
-
-
-        print('---------clean 2 --------')
-
-
-        print('---------clean 3 --------')
+            try: process.terminate() 
+            except: pass
 
         context.destroy()
         tempdir.cleanup()
