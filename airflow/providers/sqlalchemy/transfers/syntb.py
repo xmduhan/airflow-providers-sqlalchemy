@@ -4,6 +4,7 @@ import zmq
 import uuid
 import types
 import yaml
+from time import sleep
 # from multiprocessing import Process
 from billiard.context import Process
 import shutil
@@ -364,8 +365,11 @@ def sync_table(
 
     def clean():
         """ Do clean work """
+        print('---------clean 0 --------')
         for process in reader_processes + writer_processes:
             process.terminate() 
+
+        sleep(5)
 
         for writer, _ in writers.sockets:
             writer.close()
@@ -375,6 +379,8 @@ def sync_table(
 
         context.destroy()
         tempdir.cleanup()
+
+        print('---------clean 1 --------')
 
     def raise_timeout_exception():
         print('Fatal: Time out check fail')
