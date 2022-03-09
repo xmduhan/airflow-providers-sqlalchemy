@@ -368,6 +368,17 @@ def sync_table(
 
     def clean():
         """ Do clean work """
+
+        for writer, _ in writers.sockets:
+            try: writer.send_pyobj('quit') 
+            except: pass
+            writer.close()
+
+        for reader, _ in readers.sockets:
+            try: reader.send_pyobj('quit')
+            except: pass
+            reader.close()
+
         print('---------clean 0 --------')
         for process in reader_processes + writer_processes:
             process.terminate() 
@@ -376,13 +387,9 @@ def sync_table(
 
         print('---------clean 1 --------')
 
-        for writer, _ in writers.sockets:
-            writer.close()
 
         print('---------clean 2 --------')
 
-        for reader, _ in readers.sockets:
-            reader.close()
 
         print('---------clean 3 --------')
 
