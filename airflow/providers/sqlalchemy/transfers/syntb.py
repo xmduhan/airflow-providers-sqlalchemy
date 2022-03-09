@@ -374,16 +374,22 @@ def sync_table(
 
         sleep(5)
 
+        print('---------clean 1 --------')
+
         for writer, _ in writers.sockets:
             writer.close()
+
+        print('---------clean 2 --------')
 
         for reader, _ in readers.sockets:
             reader.close()
 
+        print('---------clean 3 --------')
+
         context.destroy()
         tempdir.cleanup()
 
-        print('---------clean 1 --------')
+        print('---------clean 4 --------')
 
     def raise_timeout_exception():
         print('Fatal: Time out check fail')
