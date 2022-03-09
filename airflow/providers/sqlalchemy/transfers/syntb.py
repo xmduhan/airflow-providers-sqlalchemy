@@ -173,16 +173,18 @@ def reader_routine(tid, path, engine, select_sql, chunk_size):
             })
 
             # Wait for next run signal
+            print(f'reader[{tid}]: before resp.recv_pyobj()')
             recv = resp.recv_pyobj()
+            print(f'reader[{tid}]: after  resp.recv_pyobj()')
             if recv == 'quit':
                 break
 
             # Go fetch next rows
             wall_time_begin = timer()
             cpu_time_begin = process_time()
+            print(f'reader[{tid}]: before fetchmany()')
             rows = cursor.fetchmany(chunk_size)
-            print('--------from reader--------')
-
+            print(f'reader[{tid}]: after  fetchmany()')
         # Reach Here mean rows is []
         resp.send_pyobj({'result': 'quit'})
     except Exception as e:
