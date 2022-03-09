@@ -364,9 +364,8 @@ def sync_table(
             for writer, flag in dict(writers.poll(1000 * timeout_seconds)).items():
                 i += 1
                 if flag == zmq.POLLIN:
-                    writer_recv = writer.recv_pyobj()
-                    if writer_recv['result'] == 'ok':
-                        yield writer
+                    yield writer
+
             if i == 0:
                 raise_timeout_exception()
     wg = writer_generator() 
@@ -392,6 +391,7 @@ def sync_table(
                         worker_times[reader_recv['name']].append(reader_recv['times'])
 
                         writer = next(wg)
+                        writer_recv = writer.recv_pyobj()
                         writer.send_pyobj(reader_recv['rows'])
                         timeout[writer] = timer()
                         worker_times[writer_recv['name']].append(writer_recv['times'])
@@ -399,8 +399,6 @@ def sync_table(
                             n_rows_inserted += writer_recv['rowcount']
                             n_chunks_inserted += 1
                             print_progress()
-                        break
-
                     else:
                         reader.send_pyobj('quit')
         if i == 0:
