@@ -181,6 +181,7 @@ def reader_routine(tid, path, engine, select_sql, chunk_size):
             wall_time_begin = timer()
             cpu_time_begin = process_time()
             rows = cursor.fetchmany(chunk_size)
+            print('--------from reader--------')
 
         # Reach Here mean rows is []
         resp.send_pyobj({'result': 'quit'})
