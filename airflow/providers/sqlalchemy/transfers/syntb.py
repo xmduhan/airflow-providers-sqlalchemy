@@ -384,8 +384,6 @@ def sync_table(
         context.destroy()
         tempdir.cleanup()
 
-        print('---------clean 4 --------')
-
     def raise_timeout_exception():
         print('Fatal: Time out check fail')
         raise Exception('Timeout Exception!')
