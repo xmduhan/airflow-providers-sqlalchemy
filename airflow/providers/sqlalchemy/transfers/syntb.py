@@ -368,19 +368,17 @@ def sync_table(
         """ Do clean work """
 
         print('clean():1')
-        for writer, _ in writers.sockets:
-            # try: writer.send_pyobj('quit') 
-            # except: pass
-            writer.close()
+        for writer, flag in writers.poll(1):
+            if flag == zmq.POLLIN:
+                writer.send_pyobj('quit') 
+                writer.close()
         print('clean():2')
 
-        for reader, _ in readers.sockets:
-            # try: reader.send_pyobj('quit')
-            # except: pass
-            reader.close()
+        for reader, flag in readers.poll(1):
+            if flag == zmq.POLLIN:
+                reader.send_pyobj('quit')
+                reader.close()
         print('clean():3')
-
-        sleep(1)
 
         for process in reader_processes + writer_processes:
             try: process.terminate() 
