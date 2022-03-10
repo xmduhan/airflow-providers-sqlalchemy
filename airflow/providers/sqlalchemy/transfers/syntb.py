@@ -365,24 +365,29 @@ def sync_table(
     def clean():
         """ Do clean work """
 
+        print('clean():1')
         for writer, _ in writers.sockets:
             try: writer.send_pyobj('quit') 
             except: pass
             writer.close()
+        print('clean():2')
 
         for reader, _ in readers.sockets:
             try: reader.send_pyobj('quit')
             except: pass
             reader.close()
+        print('clean():3')
 
         sleep(1)
 
         for process in reader_processes + writer_processes:
             try: process.terminate() 
             except: pass
+        print('clean():4')
 
         context.destroy()
         tempdir.cleanup()
+        print('clean():5')
 
     def raise_timeout_exception():
         print('Fatal: Time out check fail')
@@ -440,6 +445,7 @@ def sync_table(
                 if current_time - t > timeout_seconds:
                     raise_timeout_exception()
                         
+        print('main():1')
         # Send all writer quit signal
         for writer, _ in writers.sockets:
             writer_recv = writer.recv_pyobj()
@@ -449,6 +455,7 @@ def sync_table(
                 print_progress()
             worker_times[writer_recv['name']].append(writer_recv['times'])
             writer.send_pyobj('quit')
+        print('main():2')
     finally:
         clean()
     
