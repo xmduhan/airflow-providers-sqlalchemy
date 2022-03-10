@@ -383,10 +383,11 @@ def sync_table(
         for process in reader_processes + writer_processes:
             try: process.terminate() 
             except: pass
-        print('clean():4')
-
+        print('clean():4.0')
         context.destroy()
+        print('clean():4.1')
         tempdir.cleanup()
+        print('clean():4.2')
         print('clean():5')
 
     def raise_timeout_exception():
