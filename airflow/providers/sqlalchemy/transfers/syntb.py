@@ -376,6 +376,8 @@ def sync_table(
                 reader.send_pyobj('quit')
                 reader.close()
 
+        sleep(1)
+
         for process in reader_processes + writer_processes:
             try: process.terminate() 
             except: pass
