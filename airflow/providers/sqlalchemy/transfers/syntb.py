@@ -128,6 +128,7 @@ def writer_routine(tid, path, engine, insert_sql, chunk_size):
         engine.dispose()
         resp.close()
         context.destroy()
+        print(f'writer[{tid}]: done')
 
 
 def reader_routine(tid, path, engine, select_sql, chunk_size):
@@ -191,6 +192,7 @@ def reader_routine(tid, path, engine, select_sql, chunk_size):
         engine.dispose()
         resp.close()
         context.destroy()
+        print(f'reader[{tid}]: done')
     # print(f'reader[{tid}]: quit')
 
 
