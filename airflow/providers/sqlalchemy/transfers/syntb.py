@@ -366,30 +366,22 @@ def sync_table(
 
     def clean():
         """ Do clean work """
-
-        print('clean():1')
         for writer, flag in writers.poll(1):
             if flag == zmq.POLLIN:
                 writer.send_pyobj('quit') 
                 writer.close()
-        print('clean():2')
 
         for reader, flag in readers.poll(1):
             if flag == zmq.POLLIN:
                 reader.send_pyobj('quit')
                 reader.close()
-        print('clean():3')
 
         for process in reader_processes + writer_processes:
             try: process.terminate() 
             except: pass
 
-        print('clean():4.0')
         context.destroy()
-        print('clean():4.1')
         tempdir.cleanup()
-        print('clean():4.2')
-        print('clean():5')
 
     def raise_timeout_exception():
         print('Fatal: Time out check fail')
@@ -447,7 +439,6 @@ def sync_table(
                 if current_time - t > timeout_seconds:
                     raise_timeout_exception()
                         
-        print('main():1')
         # Send all writer quit signal
         for writer, _ in writers.sockets:
             writer_recv = writer.recv_pyobj()
@@ -457,7 +448,6 @@ def sync_table(
                 print_progress()
             worker_times[writer_recv['name']].append(writer_recv['times'])
             writer.send_pyobj('quit')
-        print('main():2')
     finally:
         clean()
     
