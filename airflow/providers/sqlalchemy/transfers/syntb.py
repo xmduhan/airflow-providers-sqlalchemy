@@ -443,6 +443,10 @@ def sync_table(
                         
         # Send all writer quit signal
         for writer, _ in writers.sockets:
+            poller = zmq.Poller()
+            poller.register(writer, zmq.POLLIN)
+            if poller.poll(1000 * timeout_seconds) == []:
+                raise_timeout_exception()
             writer_recv = writer.recv_pyobj()
             if writer_recv.get('rowcount') is not None:
                 n_chunks_inserted += 1
