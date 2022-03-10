@@ -368,11 +368,13 @@ def sync_table(
         """ Do clean work """
         for writer, flag in writers.poll(1):
             if flag == zmq.POLLIN:
+                writer.recv_pyobj()
                 writer.send_pyobj('quit') 
                 writer.close()
 
         for reader, flag in readers.poll(1):
             if flag == zmq.POLLIN:
+                reader.recv_pyobj()
                 reader.send_pyobj('quit')
                 reader.close()
 
