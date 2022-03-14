@@ -14,7 +14,7 @@ class SyncTable(BaseOperator):
         if_exists='error', n_writers=1, n_readers=1, bucket_expr=0, 
         n_chunks=None, count=True, where='', progress=True, worker_stats=True,
         create_template='create table {schema}.{table_name} ({column_list})',
-        timeout=timeout,
+        timeout_seconds=60,
         **kwargs
     ):
         """ 
@@ -53,7 +53,7 @@ class SyncTable(BaseOperator):
         self.progress = progress        
         self.worker_stats = worker_stats
         self.create_template = create_template
-        self.timeout = timeout
+        self.timeout_seconds = timeout_seconds
 
     def execute(self, context) -> None:
         try:
@@ -77,7 +77,7 @@ class SyncTable(BaseOperator):
                 progress=self.progress,
                 worker_stats=self.worker_stats,
                 create_template=self.create_template,
-                timeout = self.timeout
+                timeout_seconds=self.timeout_seconds
             )
         finally:
             src_engine.dispose()
