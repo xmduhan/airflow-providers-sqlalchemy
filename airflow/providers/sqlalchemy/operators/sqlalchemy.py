@@ -1,6 +1,6 @@
 from typing import Union, List, Optional, Mapping, Iterable
 from airflow.models import BaseOperator
-from airflow.hooks.base import BaseHook 
+from airflow.providers.sqlalchemy.hooks.sqlalchemy import SQLAlchemyHook
 from . import tools
 
 class BatchSQLOperator(BaseOperator):
@@ -29,8 +29,7 @@ class BatchSQLOperator(BaseOperator):
             self.log.info(f'Print statement: \n{sql}, parameters:{self.parameters}')
         else:
             if self.hook is None:
-                conn = BaseHook.get_connection(self.conn_id)
-                self.hook = conn.get_hook()
+                self.hook = SQLAlchemyHook(self.conn_id)
             self.hook.run(f'\n{sql}', autocommit=self.autocommit, parameters=self.parameters)
     
     def execute(self, context) -> None:
