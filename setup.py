@@ -9,7 +9,7 @@ from setuptools import find_namespace_packages, setup
 
 logger = logging.getLogger(__name__)
 
-version = '0.1.49'
+version = '0.1.50'
 
 my_dir = dirname(__file__)
 

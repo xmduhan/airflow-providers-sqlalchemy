@@ -6,6 +6,7 @@ from .syntb import sync_table
 
 class SyncTable(BaseOperator):
     """ """
+    template_fields = ('src_table_name','des_table_name', 'src_schema', 'des_schema')
 
     def __init__(
         self,
