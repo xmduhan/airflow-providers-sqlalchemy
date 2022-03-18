@@ -92,7 +92,7 @@ def writer_routine(tid, path, engine, insert_sql, chunk_size):
         while True:
             recv = rows = resp.recv_pyobj()
             if recv == 'quit':
-                # print(f'writer[{tid}]: recv(): quit')
+                print(f'writer[{tid}]: recive quit command!')
                 break
 
             wall_time_begin = timer()
@@ -183,6 +183,7 @@ def reader_routine(tid, path, engine, select_sql, chunk_size):
             cpu_time_begin = process_time()
             rows = cursor.fetchmany(chunk_size)
         # Reach Here mean rows is []
+        print(f'reader[{tid}]: no more data, quit!')
         resp.send_pyobj({'result': 'quit'})
     except Exception as e:
         print(f'reader[{tid}]: {e}')
@@ -414,6 +415,7 @@ def sync_table(
                     reader_recv = reader.recv_pyobj()
 
                     if reader_recv['result'] == 'quit':
+                        timeout.pop(readers, None)
                         n_reader_alive -= 1
 
                     if reader_recv['result'] == 'ok':
@@ -443,6 +445,8 @@ def sync_table(
                 if current_time - t > timeout_seconds:
                     raise_timeout_exception()
                         
+        print('main: all readers quit!')
+
         # Send all writer quit signal
         for writer, _ in writers.sockets:
             poller = zmq.Poller()
@@ -456,6 +460,8 @@ def sync_table(
                 print_progress()
             worker_times[writer_recv['name']].append(writer_recv['times'])
             writer.send_pyobj('quit')
+    except Exception as e:
+        print(f'main: {e}')
     finally:
         clean()
     
