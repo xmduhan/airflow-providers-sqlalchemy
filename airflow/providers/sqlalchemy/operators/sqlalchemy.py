@@ -1,6 +1,7 @@
 from typing import Union, List, Optional, Mapping, Iterable
 from airflow.models import BaseOperator
 from pendulum import datetime
+from datetime import datetime as dt
 from airflow.providers.sqlalchemy.hooks.sqlalchemy import SQLAlchemyHook
 from . import tools
 
@@ -24,7 +25,7 @@ class BatchSQLOperator(BaseOperator):
         self.hook = None
     
     def do_execute(self, sql):
-        begin_time = datetime.now()
+        begin_time = dt.now()
         sql = sql.strip()
         # print(f'sql:{sql}')
         if self.conn_id is None:
@@ -33,7 +34,7 @@ class BatchSQLOperator(BaseOperator):
             if self.hook is None:
                 self.hook = SQLAlchemyHook(self.conn_id)
             self.hook.run(f'\n{sql}', autocommit=self.autocommit, parameters=self.parameters)
-        end_time = datetime.now()
+        end_time = dt.now()
         sql_execution_time = (end_time - begin_time).total_seconds
         print(f'SQL execution time: {sql_execution_time:.2f}')
     
