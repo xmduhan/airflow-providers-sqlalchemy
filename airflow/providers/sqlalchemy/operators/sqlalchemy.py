@@ -36,7 +36,7 @@ class BatchSQLOperator(BaseOperator):
             self.hook.run(f'\n{sql}', autocommit=self.autocommit, parameters=self.parameters)
         end_time = dt.now()
         sql_execution_time = (end_time - begin_time).total_seconds()
-        print(f'SQL execution time: {sql_execution_time:.2f}')
+        print(f'SQL execution time: {sql_execution_time:.3f}s')
     
     def execute(self, context) -> None:
         """ """
