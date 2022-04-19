@@ -202,7 +202,7 @@ def sync_table(
         src_schema=None, des_schema=None, chunk_size=2000,
         if_exists='error', n_writers=1, n_readers=1, bucket_expr=0, 
         n_chunks=None, count=True, where='', progress=True, worker_stats=True,
-        create_template='create table {schema}.{table_name} ({column_list})',
+        create_template='create table {schema}."{table_name}" ({column_list})',
         timeout_seconds=60, wait_for_clean=3
     ):
     """ 
