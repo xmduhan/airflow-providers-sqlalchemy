@@ -15,7 +15,7 @@ class SyncTable(BaseOperator):
         if_exists='error', n_writers=1, n_readers=1, bucket_expr=0, 
         n_chunks=None, count=True, where='', progress=True, worker_stats=True,
         create_template='create table {schema}."{table_name}" ({column_list})',
-        timeout_seconds=60,
+        timeout_seconds=300,
         **kwargs
     ):
         """ 
