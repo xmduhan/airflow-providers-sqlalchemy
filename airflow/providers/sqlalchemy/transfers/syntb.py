@@ -462,6 +462,7 @@ def sync_table(
             writer.send_pyobj('quit')
     except Exception as e:
         print(f'main: {e}')
+        raise e
     finally:
         clean()
     
