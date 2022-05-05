@@ -342,7 +342,7 @@ def sync_table(
     writers = zmq.Poller()
     writer_processes = []
 
-    des_table_fullname = '{schema}."{table_name}"'.format(
+    des_table_fullname = '{schema}.{table_name}'.format(
         schema=des_table.schema, table_name=des_table.name)
 
     for tid in range(n_writers):
