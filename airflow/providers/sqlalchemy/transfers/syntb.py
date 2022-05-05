@@ -56,7 +56,7 @@ def print_stats_info(worker_times, width=12):
     print('-' * (width + 2) * 4 + '-')
 
 
-def writer_routine(tid, path, engine, insert_sql, des_table_fullname):
+def writer_routine(tid, path, engine, insert_sql, chunk_size, pg_use_copy, des_table_fullname):
     """ """
     # Create 
     context = zmq.Context.instance() 
@@ -74,14 +74,18 @@ def writer_routine(tid, path, engine, insert_sql, des_table_fullname):
     try:
         # Optimization for postgresql
         if engine.dialect.name == 'postgresql':
-            # from psycopg2.extras import execute_batch
-            # def executemany(cursor, sql, argslist):
-            #    execute_batch(cursor, sql, argslist, page_size=chunk_size)
-            def executemany(cursor, sql, argslist):
-                sio = io.StringIO()
-                csvwt = csv.writer(sio, quoting=csv.QUOTE_ALL)
-                csvwt.writerows(argslist)
-                cursor.copy_from(sio, des_table_fullname, sep=',')
+
+            if pg_use_copy:
+                def executemany(cursor, sql, argslist):
+                    sio = io.StringIO()
+                    csvwt = csv.writer(sio, quoting=csv.QUOTE_MINIMAL)
+                    csvwt.writerows(argslist)
+                    sio.seek(0)
+                    cursor.copy_expert(f"COPY {des_table_fullname} FROM stdin WITH (FORMAT csv)", sio)
+            else:
+                from psycopg2.extras import execute_batch
+                def executemany(cursor, sql, argslist):
+                    execute_batch(cursor, sql, argslist, page_size=chunk_size)
         
         # If paramstyle if pyformat, 
         # Change it to ANSI C for call executemany with tuple list
@@ -211,7 +215,7 @@ def sync_table(
         if_exists='error', n_writers=1, n_readers=1, bucket_expr=0, 
         n_chunks=None, count=True, where='', progress=True, worker_stats=True,
         create_template='create table {schema}."{table_name}" ({column_list})',
-        timeout_seconds=300, wait_for_clean=3
+        timeout_seconds=300, wait_for_clean=3, pg_use_copy=False
     ):
     """ 
     `src_db`, `des_db` sqlalchemy connect string or engine
@@ -350,7 +354,7 @@ def sync_table(
         process = Process(
             target=writer_routine, 
             # args=(tid, path, des_engine, insert_sql, chunk_size)
-            args=(tid, path, des_engine, insert_sql, des_table_fullname)
+            args=(tid, path, des_engine, insert_sql, chunk_size, pg_use_copy, des_table_fullname)
         )
         process.daemon = True
         process.start()
