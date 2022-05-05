@@ -1,6 +1,5 @@
 
 from airflow.models import BaseOperator
-from regex import P
 from airflow.providers.sqlalchemy.hooks.sqlalchemy import SQLAlchemyHook
 from .syntb import sync_table
 
