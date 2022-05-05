@@ -15,6 +15,9 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.schema import CreateTable
 from datetime import datetime
 
+import io
+import csv
+
 from timeit import default_timer as timer
 from time import process_time
 from collections import Counter, defaultdict
@@ -53,7 +56,7 @@ def print_stats_info(worker_times, width=12):
     print('-' * (width + 2) * 4 + '-')
 
 
-def writer_routine(tid, path, engine, insert_sql, chunk_size):
+def writer_routine(tid, path, engine, insert_sql, des_table_fullname):
     """ """
     # Create 
     context = zmq.Context.instance() 
@@ -71,9 +74,14 @@ def writer_routine(tid, path, engine, insert_sql, chunk_size):
     try:
         # Optimization for postgresql
         if engine.dialect.name == 'postgresql':
-            from psycopg2.extras import execute_batch
+            # from psycopg2.extras import execute_batch
+            # def executemany(cursor, sql, argslist):
+            #    execute_batch(cursor, sql, argslist, page_size=chunk_size)
             def executemany(cursor, sql, argslist):
-                execute_batch(cursor, sql, argslist, page_size=chunk_size)
+                sio = io.StringIO()
+                csvwt = csv.writer(sio, quoting=csv.QUOTE_ALL)
+                csvwt.writerows(argslist)
+                cursor.copy_from(sio, des_table_fullname, sep=',')
         
         # If paramstyle if pyformat, 
         # Change it to ANSI C for call executemany with tuple list
@@ -313,10 +321,14 @@ def sync_table(
     # Create Reader processes
     readers = zmq.Poller()
     reader_processes = []
+    
+    des_table_fullname = '{schema}."{table_name}"'.format(
+        schema=des_table.schema, table_name=des_table.name)
+
     for tid in range(n_readers):
         process = Process(
             target=reader_routine,
-            args=(tid, path, src_engine, select_sql, chunk_size)
+            args=(tid, path, src_engine, select_sql, des_table_fullname)
         )
         process.daemon = True
         process.start()
@@ -336,7 +348,8 @@ def sync_table(
         # Create writer threads
         process = Process(
             target=writer_routine, 
-            args=(tid, path, des_engine, insert_sql, chunk_size)
+            # args=(tid, path, des_engine, insert_sql, chunk_size)
+            args=(tid, path, des_engine, insert_sql, )
         )
         process.daemon = True
         process.start()
