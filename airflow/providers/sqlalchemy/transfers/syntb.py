@@ -322,13 +322,10 @@ def sync_table(
     readers = zmq.Poller()
     reader_processes = []
     
-    des_table_fullname = '{schema}."{table_name}"'.format(
-        schema=des_table.schema, table_name=des_table.name)
-
     for tid in range(n_readers):
         process = Process(
             target=reader_routine,
-            args=(tid, path, src_engine, select_sql, des_table_fullname)
+            args=(tid, path, src_engine, select_sql, chunk_size)
         )
         process.daemon = True
         process.start()
@@ -344,12 +341,16 @@ def sync_table(
     # Create writer processes
     writers = zmq.Poller()
     writer_processes = []
+
+    des_table_fullname = '{schema}."{table_name}"'.format(
+        schema=des_table.schema, table_name=des_table.name)
+
     for tid in range(n_writers):
         # Create writer threads
         process = Process(
             target=writer_routine, 
             # args=(tid, path, des_engine, insert_sql, chunk_size)
-            args=(tid, path, des_engine, insert_sql, )
+            args=(tid, path, des_engine, insert_sql, des_table_fullname)
         )
         process.daemon = True
         process.start()
