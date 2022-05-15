@@ -160,3 +160,8 @@ def test_no_semicolon_in_the_end():
     assert sqls[0] == 'select * from dual'
     assert sqls[1] == 'select * from dual'
 
+def test_zero_length_string():
+    """ """
+    content = ''
+    sqls = list(tools.split(content, keep_delimmiter=False))
+    assert len(sqls) == 0
