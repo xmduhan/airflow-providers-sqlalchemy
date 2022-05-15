@@ -1,8 +1,10 @@
 from typing import Union, List, Optional, Mapping, Iterable
 from airflow.models import BaseOperator
+from numpy import record
 from pendulum import datetime
 from datetime import datetime as dt
 from airflow.providers.sqlalchemy.hooks.sqlalchemy import SQLAlchemyHook
+from airflow.sensors.base import BaseSensorOperator
 from . import tools
 
 class BatchSQLOperator(BaseOperator):
@@ -47,3 +49,52 @@ class BatchSQLOperator(BaseOperator):
         for i, content in enumerate(contents):
             for sql in tools.split(content, keep_delimmiter=False):
                 self.do_execute(sql)
+
+
+
+
+from airflow.exceptions import AirflowException
+from airflow.hooks.dbapi import DbApiHook
+from airflow.utils.context import Context
+
+
+class BatchSqlSensor(BaseSensorOperator):
+    """ """
+    ui_color = '#7c7287'
+
+    template_fields = ('sql',)
+    template_ext = ('.hql', '.sql',)
+
+
+    def __init__(self, conn_id, sql,
+        parameters=None, success=None, failure=None, fail_on_empty=False, 
+        **kwargs
+    ):
+        """ """
+        self.conn_id = conn_id
+        self.sql = sql
+        self.parameters = parameters
+        self.success = success
+        self.failure = failure
+        self.fail_on_empty = fail_on_empty
+        self._hook = None
+        super().__init__(**kwargs)
+
+    def _get_hook(self):
+        """ """
+        if self.hook is None:
+            self.hook = SQLAlchemyHook(self.conn_id)
+        return self.hook
+
+    def poke(self, context: Context):
+        """ """
+        hook = self._get_hook()
+        sql = self.sql
+        sqls = tools.split(sql, keep_delimmiter=False)
+        for i, sql in enumerate(sqls, 1):
+            # print(sql)
+            if i != len(sql):
+                hook.run(sql)                 
+                continue
+            records = hook.get_records(sql)
+        return records[0][0]           
