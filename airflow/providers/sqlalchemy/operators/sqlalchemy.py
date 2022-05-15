@@ -83,7 +83,7 @@ class BatchSQLSensor(BaseSensorOperator):
         """ """
         hook = self._get_hook()
         sql = self.sql
-        sqls = tools.split(sql, keep_delimmiter=False)
+        sqls = list(tools.split(sql, keep_delimmiter=False))
         for i, sql in enumerate(sqls, 1):
             # print(sql)
             if i != len(sqls):
