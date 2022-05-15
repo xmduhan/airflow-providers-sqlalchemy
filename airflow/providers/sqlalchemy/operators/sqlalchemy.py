@@ -70,7 +70,7 @@ class BatchSQLSensor(BaseSensorOperator):
         self.success = success
         self.failure = failure
         self.fail_on_empty = fail_on_empty
-        self._hook = None
+        self.hook = None
         super().__init__(**kwargs)
 
     def _get_hook(self):
