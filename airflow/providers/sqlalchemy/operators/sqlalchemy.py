@@ -86,7 +86,7 @@ class BatchSQLSensor(BaseSensorOperator):
         sqls = tools.split(sql, keep_delimmiter=False)
         for i, sql in enumerate(sqls, 1):
             # print(sql)
-            if i != len(sql):
+            if i != len(sqls):
                 hook.run(sql)                 
                 continue
             records = hook.get_records(sql)
