@@ -51,14 +51,7 @@ class BatchSQLOperator(BaseOperator):
                 self.do_execute(sql)
 
 
-
-
-from airflow.exceptions import AirflowException
-from airflow.hooks.dbapi import DbApiHook
-from airflow.utils.context import Context
-
-
-class BatchSqlSensor(BaseSensorOperator):
+class BatchSQLSensor(BaseSensorOperator):
     """ """
     ui_color = '#7c7287'
 
@@ -86,7 +79,7 @@ class BatchSqlSensor(BaseSensorOperator):
             self.hook = SQLAlchemyHook(self.conn_id)
         return self.hook
 
-    def poke(self, context: Context):
+    def poke(self, context):
         """ """
         hook = self._get_hook()
         sql = self.sql
