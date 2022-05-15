@@ -162,6 +162,6 @@ def test_no_semicolon_in_the_end():
 
 def test_zero_length_string():
     """ """
-    content = ''
+    content = '   '
     sqls = list(tools.split(content, keep_delimmiter=False))
     assert len(sqls) == 0

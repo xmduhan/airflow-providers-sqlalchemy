@@ -33,11 +33,11 @@ def add_delimiter(sql):
 
 def split(content, trace_marcos=False, keep_delimmiter=True):
     """ """
+    content = content.strip()
 
     if len(content) == 0:
         return []
         
-    content = content.strip()
     if content[-1] != ';':
         content += ';'
 
