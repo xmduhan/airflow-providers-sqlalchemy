@@ -32,7 +32,8 @@ def add_delimiter(sql):
     return sql
 
 def split(content, trace_marcos=False, keep_delimmiter=True):
-    if ';' not in content:
+    content = content.strip()
+    if content[-1] != ';':
         content += ';'
     masked = mask(pattern1, content)
     masked = mask(pattern2, masked, ';')

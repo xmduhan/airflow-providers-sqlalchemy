@@ -148,3 +148,14 @@ def test_split_double_times():
     sqls = list(tools.split(content))
     for i, sql in enumerate(sqls):     
         assert sql == list(tools.split(sql))[0]
+
+def test_no_semicolon_in_the_end():
+    """ """
+    content = dedent("""
+    select * from dual;
+    select * from dual
+    """)
+    sqls = list(tools.split(content))
+    assert sqls[0] == 'select * from dual'
+    assert sqls[1] == 'select * from dual'
+

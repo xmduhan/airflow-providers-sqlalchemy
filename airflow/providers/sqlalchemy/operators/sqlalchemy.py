@@ -5,6 +5,7 @@ from pendulum import datetime
 from datetime import datetime as dt
 from airflow.providers.sqlalchemy.hooks.sqlalchemy import SQLAlchemyHook
 from airflow.sensors.base import BaseSensorOperator
+from pprint import pprint
 from . import tools
 
 class BatchSQLOperator(BaseOperator):
@@ -90,4 +91,9 @@ class BatchSQLSensor(BaseSensorOperator):
                 hook.run(sql)                 
                 continue
             records = hook.get_records(sql)
+            sep = '===========  sql results ==========='
+            print(sep)
+            pprint(records)
+            print(sep)
+
         return records[0][0]           
