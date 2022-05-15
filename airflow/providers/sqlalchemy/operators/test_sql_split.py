@@ -155,7 +155,8 @@ def test_no_semicolon_in_the_end():
     select * from dual;
     select * from dual
     """)
-    sqls = list(tools.split(content))
+    sqls = list(tools.split(content, keep_delimmiter=False))
+    print(sqls[0])
     assert sqls[0] == 'select * from dual'
     assert sqls[1] == 'select * from dual'
 
