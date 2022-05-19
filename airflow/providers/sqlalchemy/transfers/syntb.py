@@ -258,6 +258,10 @@ def sync_table(
         if if_exists == 'drop':
             des_table.drop()
 
+    des_connection = des_engine.connect()
+    des_dbapi = des_connection.connection.connection
+    des_cursor = des_dbapi.cursor()
+
     if if_exists != 'keep':
         # des_table.create()
         # TODO: should create table use create template
@@ -272,13 +276,15 @@ def sync_table(
             column_list=column_list
         )
         create_sql = str(create_sql)
-        des_connection = des_engine.connect()
-        des_dbapi = des_connection.connection.connection
-        des_cursor = des_dbapi.cursor()
         des_cursor.execute(create_sql)
         des_dbapi.commit()
-        des_connection.close()
-        des_engine.dispose()
+        
+    if if_exists == 'truncate':
+        des_cursor.execute(f'truncate table {des_table.schema}."{des_table.name}"')
+        des_dbapi.commit()
+
+    des_connection.close()
+    des_engine.dispose()
 
     # Try to count it if need
     if count:

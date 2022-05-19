@@ -17,6 +17,7 @@ class BatchSQLOperator(BaseOperator):
         self, sql, conn_id=None,
         parameters: Optional[Union[Mapping, Iterable]]=None,
         autocommit: bool=True,
+        fake=False,
         **kwargs
     ):
         """ """
@@ -26,12 +27,13 @@ class BatchSQLOperator(BaseOperator):
         self.autocommit = autocommit
         self.parameters = parameters         
         self.hook = None
+        self.fake=fake
     
     def do_execute(self, sql):
         begin_time = dt.now()
         sql = sql.strip()
         # print(f'sql:{sql}')
-        if self.conn_id is None:
+        if self.conn_id is None or self.fake:
             self.log.info(f'Print statement: \n{sql}, parameters:{self.parameters}')
         else:
             if self.hook is None:
