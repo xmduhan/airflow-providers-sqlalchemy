@@ -25,7 +25,7 @@ class BatchSQLOperator(BaseOperator):
         super().__init__(**kwargs)
         if sql.endswith('.sql'):
             # TODO: 除了self.params还有其他参数需要加进来
-            sql = jinja2.Template(sql).render(self.params)
+            sql = jinja2.Template(sql).render(**self.params)
         self.sql = sql     
         self.conn_id = conn_id
         self.autocommit = autocommit
