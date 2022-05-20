@@ -262,7 +262,8 @@ def sync_table(
     des_dbapi = des_connection.connection.connection
     des_cursor = des_dbapi.cursor()
 
-    if if_exists not in ['keep', 'truncate']:
+    # if if_exists not in ['keep', 'truncate']:
+    if not has_table(des_engine, des_table_name, des_schema):
         # des_table.create()
         # TODO: should create table use create template
         create_sql = CreateTable(des_table)
