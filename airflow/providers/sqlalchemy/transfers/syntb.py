@@ -233,7 +233,7 @@ def sync_table(
     `create_template` for add extern create options, eg: tablespace, partitions, hash key ...
     """
     assert not (n_readers > 1 and bucket_expr == 0), 'set multiple readers must specify bucket_expr'
-    assert if_exists in ('error', 'keep', 'drop'), 'if_exits must in ("error", "keep", "drop")'
+    assert if_exists in ('error', 'keep', 'drop' 'truncate'), 'if_exits must in ("error", "keep", "drop", "truncate")'
     
     wall_time_begin = timer()
     cpu_time_begin = process_time()
@@ -262,7 +262,7 @@ def sync_table(
     des_dbapi = des_connection.connection.connection
     des_cursor = des_dbapi.cursor()
 
-    if if_exists != 'keep':
+    if if_exists not in ['keep', 'truncate']:
         # des_table.create()
         # TODO: should create table use create template
         create_sql = CreateTable(des_table)
