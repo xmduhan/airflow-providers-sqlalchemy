@@ -233,7 +233,7 @@ def sync_table(
     `create_template` for add extern create options, eg: tablespace, partitions, hash key ...
     """
     assert not (n_readers > 1 and bucket_expr == 0), 'set multiple readers must specify bucket_expr'
-    assert if_exists in ('error', 'keep', 'drop' 'truncate'), 'if_exits must in ("error", "keep", "drop", "truncate")'
+    assert if_exists in ('error', 'keep', 'drop', 'truncate'), 'if_exists must in ("error", "keep", "drop", "truncate")'
     
     wall_time_begin = timer()
     cpu_time_begin = process_time()
