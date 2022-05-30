@@ -252,8 +252,18 @@ def sync_table(
     
     # Create table in des database
     des_meta_data = MetaData(bind=des_engine)
-    des_table = src_table.to_metadata(
-        des_meta_data, schema=des_schema, name=des_table_name)
+
+    # Create a copy src_table in a copy meta (just with different table_name)
+    # then we can copy it to des meta safely, without worrying about case problem.
+    _src_meta_data = MetaData(bind=src_engine)
+    _src_table = Table(des_table_name, _src_meta_data, 
+        autoload=False, resolve_fks=False, schema=des_schema, *src_table.columns)
+    des_table = _src_table.to_metadata(des_meta_data)
+    # If we specify table_name in to_metadata, 
+    # SA has not chance to fix the case problem between different database
+    # des_table = src_table.to_metadata(
+    #    des_meta_data, schema=des_schema, name=des_table_name)
+
     if has_table(des_engine, des_table_name, des_schema):
         if if_exists == 'drop':
             des_table.drop()
