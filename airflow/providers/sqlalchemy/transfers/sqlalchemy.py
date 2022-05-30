@@ -14,8 +14,8 @@ class SyncTable(BaseOperator):
         src_schema=None, des_schema=None, chunk_size=10000,
         if_exists='error', n_writers=1, n_readers=1, bucket_expr=0, 
         n_chunks=None, count=True, where='', progress=True, worker_stats=True,
-        create_template='create table {schema}."{table_name}" ({column_list})',
-        timeout_seconds=300, pg_use_copy=True,
+        create_template='create table {schema}.{table_name} ({column_list})',
+        timeout_seconds=300, pg_use_copy=True, case_insensitive=True
         **kwargs
     ):
         """ 
@@ -56,6 +56,7 @@ class SyncTable(BaseOperator):
         self.create_template = create_template
         self.timeout_seconds = timeout_seconds
         self.pg_use_copy = pg_use_copy
+        self.case_insensitive = case_insensitive
 
     def execute(self, context) -> None:
         try:
@@ -81,6 +82,7 @@ class SyncTable(BaseOperator):
                 create_template=self.create_template,
                 timeout_seconds=self.timeout_seconds,
                 pg_use_copy=self.pg_use_copy,
+                case_insensitive=self.case_insensitive,
             )
         finally:
             src_engine.dispose()

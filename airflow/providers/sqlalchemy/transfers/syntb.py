@@ -214,8 +214,8 @@ def sync_table(
         src_schema=None, des_schema=None, chunk_size=2000,
         if_exists='error', n_writers=1, n_readers=1, bucket_expr=0, 
         n_chunks=None, count=True, where='', progress=True, worker_stats=True,
-        create_template='create table {schema}."{table_name}" ({column_list})',
-        timeout_seconds=300, wait_for_clean=3, pg_use_copy=True
+        create_template='create table {schema}.{table_name} ({column_list})',
+        timeout_seconds=300, wait_for_clean=3, pg_use_copy=True, case_insensitive=True
     ):
     """ 
     `src_db`, `des_db` sqlalchemy connect string or engine
@@ -242,6 +242,14 @@ def sync_table(
     des_engine = des_db if isinstance(des_db, Engine) else create_engine(des_db)
     src_schema = src_schema or src_engine.url.username
     des_schema = des_schema or des_engine.url.username
+
+    if case_insensitive:
+        src_table_name = src_table_name.lower()
+        des_table_name = des_table_name.lower()
+        if src_schema:
+            src_schema = src_schema.lower()
+        if des_schema:
+            des_schema = des_schema.lower()
 
     # Load src_table meta data
     src_meta_data = MetaData(bind=src_engine)
