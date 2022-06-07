@@ -298,7 +298,7 @@ def sync_table(
         des_dbapi.commit()
         
     if if_exists == 'truncate':
-        des_cursor.execute(f'truncate table {des_table.schema}."{des_table.name}"')
+        des_cursor.execute(f'truncate table {des_table.schema}.{des_table.name}')
         des_dbapi.commit()
 
     des_connection.close()
