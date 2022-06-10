@@ -337,6 +337,8 @@ def sync_table(
     select_sql = select_sql.where(sa.text(where))
     select_sql = select_sql.where(sa.text(f'{bucket_expr} = :1'))
     select_sql = str(select_sql)
+    if src_engine.dialect.paramstyle == 'pyformat':
+        select_sql = select_sql % defaultdict(lambda : '%s')
 
     # Perpare insert SQL
     insert_sql = des_table.insert()
