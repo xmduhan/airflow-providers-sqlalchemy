@@ -165,3 +165,28 @@ def test_zero_length_string():
     content = '   '
     sqls = list(tools.split(content, keep_delimmiter=False))
     assert len(sqls) == 0
+
+  
+def test_pg_block():
+    """ """
+    content = dedent("""
+    select 1;
+    do $$
+    begin
+      null;
+    end$$;
+    /
+    select 2;
+    """)
+    sqls = list(tools.split(content, keep_delimmiter=False))
+    assert len(sqls) == 3
+    sqls[0] = 'select 1'
+    sqls[1] = dedent("""
+    do $$
+    begin
+      null;
+    end;
+    """)
+    sqls[2] = 'select 2'
+    
+    
