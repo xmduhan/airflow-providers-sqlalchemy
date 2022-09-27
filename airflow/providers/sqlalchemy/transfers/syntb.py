@@ -157,8 +157,8 @@ def reader_routine(tid, path, engine, select_sql, chunk_size):
     try:
         # Construct cursor
         if engine.dialect.name == 'postgresql':
-            dbapi.cursor(f'reader_cursor_{tid}')
-            dbapi.itersize = chunk_size
+            cursor = dbapi.cursor(f'reader_cursor_{tid}')
+            cursor.itersize = chunk_size
         else:
             cursor = dbapi.cursor()
         
