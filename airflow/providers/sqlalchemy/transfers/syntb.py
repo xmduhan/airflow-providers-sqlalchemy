@@ -321,6 +321,7 @@ def sync_table(
         count_sql = select([func.count()]).select_from(src_table)
         count_sql = count_sql.where(sa.text(where))
         count_sql = str(count_sql)
+        print(count_sql)
         src_cursor.execute(count_sql)
         n_total_rows = src_cursor.fetchone()[0]
         print(f'(ok)')
