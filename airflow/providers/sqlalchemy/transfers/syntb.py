@@ -314,7 +314,7 @@ def sync_table(
 
     # Try to count it if need
     if count:
-        print(f'Counting table {src_table.fullname} ... ', end='')
+        print(f'Counting table {src_table.fullname} ... ')
         src_connection = src_engine.connect()
         src_dbapi = src_connection.connection.connection
         src_cursor = src_dbapi.cursor()
