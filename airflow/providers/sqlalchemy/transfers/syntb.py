@@ -221,7 +221,8 @@ def sync_table(
         if_exists='error', n_writers=1, n_readers=1, bucket_expr=0, 
         n_chunks=None, count=True, where='', progress=True, worker_stats=True,
         create_template='create table {schema}.{table_name} ({column_list})',
-        timeout_seconds=300, wait_for_clean=3, pg_use_copy=True, case_insensitive=True
+        timeout_seconds=300, wait_for_clean=3, pg_use_copy=True, case_insensitive=True, 
+        cascade=False,
     ):
     """ 
     `src_db`, `des_db` sqlalchemy connect string or engine
@@ -300,6 +301,7 @@ def sync_table(
             column_list=column_list
         )
         create_sql = str(create_sql)
+        print(create_sql)
         des_cursor.execute(create_sql)
         des_dbapi.commit()
         
