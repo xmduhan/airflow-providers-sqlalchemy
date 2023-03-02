@@ -3,7 +3,7 @@ import re
 mask_char = '~'
 flag = re.I | re.M | re.S
 pattern1 = re.compile(r"""('.*?'|".*?"|/\*.*?\*/|\{\{.*?\}\}|\{\%.*?\%\}|--.*?(\n|$))""", flag)
-pattern2 = re.compile(r"""begin.*?end;\W*/|declare.*?begin.*?end;\W*/|do\W*\$\$.*?\$\$;\W*/""", flag)
+pattern2 = re.compile(r"""begin.*?end\W*;\W*/|declare.*?begin.*?end\W*;\W*/|do\W*\$\$.*?\$\$;\W*/""", flag)
 pattern3 = re.compile(r"""{%.*?%}\W*?""", flag)
 pattern4 = re.compile(r"""^.*;\W*?$""", flag)
 

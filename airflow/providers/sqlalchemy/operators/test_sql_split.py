@@ -73,6 +73,12 @@ def test_begin_end():
       null;
     end;
     /
+    declare
+      a number;
+    begin
+      null;
+    end ;
+    /
     """)
     sqls = list(tools.split(content, keep_delimmiter=False))
     for i, sql in enumerate(sqls):        
@@ -82,7 +88,8 @@ def test_begin_end():
     assert sqls[2] == 'select * from dual'
     assert sqls[3] == 'begin\n  begin\n     begin\n       insert into "some;user"."somme;table;" \n       select * from dual;\n       commit;\n     end;\n  end;\nend;'
     assert sqls[4] == 'declare\n  a number;\nbegin\n  null;\nend;'
-    assert len(sqls) == 5
+    assert sqls[5] == 'declare\n  a number;\nbegin\n  null;\nend ;'
+    assert len(sqls) == 6
 
 
 def test_comments():
