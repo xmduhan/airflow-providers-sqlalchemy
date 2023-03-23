@@ -24,6 +24,9 @@ from collections import Counter, defaultdict
 from functools import reduce
 from operator import add
 from .util import as_generic, has_table
+import re
+from more_itertools import flatten
+
 
 if sa.__version__ < '1.4':
     Table.to_metadata = Table.tometadata
@@ -86,6 +89,14 @@ def writer_routine(tid, path, engine, insert_sql, chunk_size, pg_use_copy, des_t
                 from psycopg2.extras import execute_batch
                 def executemany(cursor, sql, argslist):
                     execute_batch(cursor, sql, argslist, page_size=chunk_size)
+
+        if engine.dialect.name == 'ibm_db_sa':
+            def executemany(cursor, sql, argslist):
+                """ """
+                pattern = re.compile('(.|\n)*insert.*values.*(?P<values>\(.+\))', re.I)
+                m = pattern.match(sql)
+                insert_sql_multiple = ',\n'.join([sql] + [m.groupdict()['values']] * (len(argslist) - 1))
+                cursor.execute(insert_sql_multiple, list(flatten(argslist)))
         
         # If paramstyle if pyformat, 
         # Change it to ANSI C for call executemany with tuple list
