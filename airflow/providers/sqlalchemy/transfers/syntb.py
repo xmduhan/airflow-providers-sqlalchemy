@@ -359,7 +359,9 @@ def sync_table(
     # Perpare insert SQL
     insert_sql = des_table.insert()
     insert_sql = str(insert_sql)
-    # print(insert_sql)
+    print('---------insert sql ------------')
+    print(insert_sql)
+    print('---------insert sql ------------')
 
     # timeout
     timeout = {}
