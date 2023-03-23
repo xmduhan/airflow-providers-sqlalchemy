@@ -301,7 +301,9 @@ def sync_table(
             column_list=column_list
         )
         create_sql = str(create_sql)
+        print('---------create sql ------------')
         print(create_sql)
+        print('---------create sql ------------')
         des_cursor.execute(create_sql)
         des_dbapi.commit()
         
@@ -321,7 +323,9 @@ def sync_table(
         count_sql = select([func.count()]).select_from(src_table)
         count_sql = count_sql.where(sa.text(where))
         count_sql = str(count_sql)
+        print('---------count sql ------------')
         print(count_sql)
+        print('---------count sql ------------')
         src_cursor.execute(count_sql)
         n_total_rows = src_cursor.fetchone()[0]
         print(f'(ok)')
@@ -348,6 +352,9 @@ def sync_table(
     select_sql = str(select_sql)
     if src_engine.dialect.paramstyle == 'pyformat':
         select_sql = select_sql % defaultdict(lambda : '%s')
+    print('---------select sql ------------')
+    print(select_sql)
+    print('---------select sql ------------')
 
     # Perpare insert SQL
     insert_sql = des_table.insert()
