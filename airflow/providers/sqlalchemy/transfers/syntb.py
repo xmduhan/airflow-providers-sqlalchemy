@@ -314,7 +314,7 @@ def sync_table(
         )
         create_sql = str(create_sql)
         print('\n---------create sql ------------')
-        print('\n', sqlparse.format(create_sql, reindent=True, keyword_case='lower'))
+        print('\n' + sqlparse.format(create_sql, reindent=True, keyword_case='lower'))
         print('\n---------create sql ------------')
         des_cursor.execute(create_sql)
         des_dbapi.commit()
@@ -336,7 +336,7 @@ def sync_table(
         count_sql = count_sql.where(sa.text(where))
         count_sql = str(count_sql)
         print('\n---------count sql ------------')
-        print('\n', sqlparse.format(count_sql, reindent=True, keyword_case='lower'))
+        print('\n' + sqlparse.format(count_sql, reindent=True, keyword_case='lower'))
         print('\n---------count sql ------------')
         src_cursor.execute(count_sql)
         n_total_rows = src_cursor.fetchone()[0]
@@ -365,14 +365,14 @@ def sync_table(
     if src_engine.dialect.paramstyle == 'pyformat':
         select_sql = select_sql % defaultdict(lambda : '%s')
     print('\n---------select sql ------------')
-    print('\n', sqlparse.format(select_sql, reindent=True, keyword_case='lower'))
+    print('\n' + sqlparse.format(select_sql, reindent=True, keyword_case='lower'))
     print('\n---------select sql ------------')
 
     # Perpare insert SQL
     insert_sql = des_table.insert()
     insert_sql = str(insert_sql)
     print('\n---------insert sql ------------')
-    print('\n', sqlparse.format(insert_sql, reindent=True, keyword_case='lower'))
+    print('\n' + sqlparse.format(insert_sql, reindent=True, keyword_case='lower'))
     print('\n---------insert sql ------------')
 
     # timeout
