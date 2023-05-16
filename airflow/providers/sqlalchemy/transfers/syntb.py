@@ -314,7 +314,7 @@ def sync_table(
         )
         create_sql = str(create_sql)
         print('\n---------create sql ------------')
-        print('\n' + sqlparse.format(create_sql, reindent=True, keyword_case='lower'))
+        print('\n' + ',\n'.join(create_sql.split(',')))
         print('\n---------create sql ------------')
         des_cursor.execute(create_sql)
         des_dbapi.commit()
