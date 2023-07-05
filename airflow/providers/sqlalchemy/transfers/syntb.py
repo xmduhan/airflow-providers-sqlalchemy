@@ -43,6 +43,10 @@ try:
                 )
             }
         ibm_db.get_pk_constraint = get_pk_constraint
+    if getattr(ibm_db, 'get_indexes').__module__ == 'ibm_db_sa.base':
+        def get_indexes(self, conn, table_name, schema=None, **kw):
+            return []
+        ibm_db.get_indexes = get_indexes
     ibm_db.supports_statement_cache = False
 except:
     pass
