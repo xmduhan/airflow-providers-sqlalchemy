@@ -66,8 +66,8 @@ def print_stats_info(worker_times, width=12):
 
 def writer_routine(tid, path, engine, insert_sql, chunk_size, pg_use_copy, des_table_fullname):
     """ """
-    # Create 
-    context = zmq.Context.instance() 
+    # Create
+    context = zmq.Context.instance()
     resp = context.socket(zmq.REP)
     resp.bind(f'ipc://{path}/writer[{tid}].ipc')
 
@@ -102,18 +102,18 @@ def writer_routine(tid, path, engine, insert_sql, chunk_size, pg_use_copy, des_t
                 m = pattern.match(sql)
                 insert_sql_multiple = ',\n'.join([sql] + [m.groupdict()['values']] * (len(argslist) - 1))
                 cursor.execute(insert_sql_multiple, list(flatten(argslist)))
-        
-        # If paramstyle if pyformat, 
+
+        # If paramstyle if pyformat,
         # Change it to ANSI C for call executemany with tuple list
         if engine.dialect.paramstyle == 'pyformat':
             insert_sql = insert_sql % defaultdict(lambda : '%s')
         # print(insert_sql)
-        
+
         # Wait for startup signal
         recv = resp.recv_pyobj()
         resp.send_pyobj({
             'result': 'ok',
-            'name': f'writer[{tid}]', 
+            'name': f'writer[{tid}]',
             'times': {'wall_time': 0,'cpu_time': 0, 'count': 0}
         })
 
@@ -140,14 +140,14 @@ def writer_routine(tid, path, engine, insert_sql, chunk_size, pg_use_copy, des_t
             # Send reply back to client
             resp.send_pyobj({
                 'result': 'ok',
-                'name': f'writer[{tid}]', 
+                'name': f'writer[{tid}]',
                 'times': {
                     'wall_time': wall_time,
                     'cpu_time': cpu_time,
                     'count': 1
                 },
                 'rowcount': len(rows)
-            }) 
+            })
     except Exception as e:
         print(f'writer[{tid}]: {e}')
     finally:
@@ -162,7 +162,7 @@ def writer_routine(tid, path, engine, insert_sql, chunk_size, pg_use_copy, des_t
 def reader_routine(tid, path, engine, select_sql, chunk_size):
     """ """
     # Initial ZMQ
-    context = zmq.Context.instance() 
+    context = zmq.Context.instance()
     resp = context.socket(zmq.REP)
     resp.bind(f'ipc://{path}/reader[{tid}].ipc')
 
@@ -177,8 +177,8 @@ def reader_routine(tid, path, engine, select_sql, chunk_size):
             cursor.itersize = chunk_size
         else:
             cursor = dbapi.cursor()
-        
-        # Execuate sql 
+
+        # Execuate sql
         cursor.execute(select_sql, [tid])
 
         # Wait for startup signal
@@ -197,9 +197,9 @@ def reader_routine(tid, path, engine, select_sql, chunk_size):
             # Send reply back to client
             #  print(f'reader[{tid}]: send()=[{len(rows)}]')
             resp.send_pyobj({
-                'result': 'ok', 
+                'result': 'ok',
                 'rows': rows,
-                'name': f'reader[{tid}]', 
+                'name': f'reader[{tid}]',
                 'times': {
                     'wall_time': wall_time,
                     'cpu_time': cpu_time,
@@ -232,15 +232,15 @@ def reader_routine(tid, path, engine, select_sql, chunk_size):
 
 
 def sync_table(
-        src_db, src_table_name, des_db, des_table_name, 
+        src_db, src_table_name, des_db, des_table_name,
         src_schema=None, des_schema=None, chunk_size=2000,
-        if_exists='error', n_writers=1, n_readers=1, bucket_expr=0, 
+        if_exists='error', n_writers=1, n_readers=1, bucket_expr=0,
         n_chunks=None, count=True, where='', progress=True, worker_stats=True,
         create_template='create table {schema}.{table_name} ({column_list})',
-        timeout_seconds=300, wait_for_clean=3, pg_use_copy=True, case_insensitive=True, 
+        timeout_seconds=300, wait_for_clean=3, pg_use_copy=True, case_insensitive=True,
         cascade=False,
     ):
-    """ 
+    """
     `src_db`, `des_db` sqlalchemy connect string or engine
     `if_exists` {'error', 'keep', 'drop'}
     `n_writers` workers for insert data
@@ -257,7 +257,7 @@ def sync_table(
     """
     assert not (n_readers > 1 and bucket_expr == 0), 'set multiple readers must specify bucket_expr'
     assert if_exists in ('error', 'keep', 'drop', 'truncate'), 'if_exists must in ("error", "keep", "drop", "truncate")'
-    
+
     wall_time_begin = timer()
     cpu_time_begin = process_time()
 
@@ -276,20 +276,20 @@ def sync_table(
 
     # Load src_table meta data
     src_meta_data = MetaData(bind=src_engine)
-    src_table = Table(src_table_name, src_meta_data, 
+    src_table = Table(src_table_name, src_meta_data,
         autoload=True, resolve_fks=False, schema=src_schema)
     for column in src_table.columns:
         column.type = as_generic(column.type)
-    
+
     # Create table in des database
     des_meta_data = MetaData(bind=des_engine)
     # Create a copy src_table in a meta copy (just with different table_name and schema)
     # then we can copy it to des meta safely, without worrying about case problem.
     # _src_meta_data = MetaData(bind=src_engine)
-    # _src_table = Table(des_table_name, _src_meta_data, 
+    # _src_table = Table(des_table_name, _src_meta_data,
     #     autoload=False, resolve_fks=False, schema=des_schema)
     # des_table = _src_table.to_metadata(des_meta_data)
-    # If we specify table_name in to_metadata, 
+    # If we specify table_name in to_metadata,
     # SA has not chance to fix the case problem between different database
     des_table = src_table.to_metadata(
         des_meta_data, schema=des_schema, name=des_table_name)
@@ -310,10 +310,12 @@ def sync_table(
         # create_sql.bind=des_engine
         for c in create_sql.columns:
             c.bind = des_engine
+            if str(c.element.type) == 'VARCHAR':
+                c.element.type.length = c.element.type.length if c.element.type.length else 4000
         column_list = ','.join([str(c) for c in create_sql.columns])
         create_sql = create_template.format(
-            schema=des_table.schema, 
-            table_name=des_table.name, 
+            schema=des_table.schema,
+            table_name=des_table.name,
             column_list=column_list
         )
         create_sql = str(create_sql)
@@ -322,7 +324,7 @@ def sync_table(
         print('\n---------create sql ------------')
         des_cursor.execute(create_sql)
         des_dbapi.commit()
-        
+
     if if_exists == 'truncate':
         des_cursor.execute(f'truncate table {des_table.schema}.{des_table.name}')
         des_dbapi.commit()
@@ -352,7 +354,7 @@ def sync_table(
         n_total_rows = None
 
     # start zmq context
-    context = zmq.Context.instance() 
+    context = zmq.Context.instance()
 
     # Create temp directory
     tempdir = tempfile.TemporaryDirectory()
@@ -385,7 +387,7 @@ def sync_table(
     # Create Reader processes
     readers = zmq.Poller()
     reader_processes = []
-    
+
     for tid in range(n_readers):
         process = Process(
             target=reader_routine,
@@ -400,8 +402,8 @@ def sync_table(
 
         readers.register(reader, zmq.POLLIN)
         reader_processes.append(process)
-        
-    
+
+
     # Create writer processes
     writers = zmq.Poller()
     writer_processes = []
@@ -412,13 +414,13 @@ def sync_table(
     for tid in range(n_writers):
         # Create writer threads
         process = Process(
-            target=writer_routine, 
+            target=writer_routine,
             # args=(tid, path, des_engine, insert_sql, chunk_size)
             args=(tid, path, des_engine, insert_sql, chunk_size, pg_use_copy, des_table_fullname)
         )
         process.daemon = True
         process.start()
-        
+
         # Create socket to contact them
         writer = context.socket(zmq.REQ)
         writer.connect(f'ipc://{path}/writer[{tid}].ipc')
@@ -448,7 +450,7 @@ def sync_table(
         for writer, flag in writers.poll(1):
             if flag == zmq.POLLIN:
                 writer.recv_pyobj()
-                writer.send_pyobj('quit') 
+                writer.send_pyobj('quit')
                 writer.close()
 
         for reader, flag in readers.poll(1):
@@ -460,7 +462,7 @@ def sync_table(
         sleep(wait_for_clean)
 
         for process in reader_processes + writer_processes:
-            try: process.terminate() 
+            try: process.terminate()
             except: pass
 
         context.destroy()
@@ -471,7 +473,7 @@ def sync_table(
         raise Exception('Timeout Exception!')
 
     def writer_generator():
-        while True: 
+        while True:
             i = 0
             for writer, flag in dict(writers.poll(1000 * timeout_seconds)).items():
                 i += 1
@@ -479,7 +481,7 @@ def sync_table(
                     yield writer
             if i == 0:
                 raise_timeout_exception()
-    wg = writer_generator() 
+    wg = writer_generator()
 
     try:
         # Data fetch and insert loop
@@ -522,7 +524,7 @@ def sync_table(
                 # Timeout check
                 if current_time - t > timeout_seconds:
                     raise_timeout_exception()
-                        
+
         print('main: all readers quit!')
 
         # Send all writer quit signal
@@ -543,12 +545,12 @@ def sync_table(
         raise e
     finally:
         clean()
-    
+
     wall_time_end = timer()
     wall_time = wall_time_end - wall_time_begin
     cpu_time_end = process_time()
     cpu_time = cpu_time_end - cpu_time_begin
     print(f'Total {n_rows_inserted} rows inserted.')
-    print(f'Total wall time: {wall_time:.3f}, Main process cpu time: {cpu_time:.3f}') 
+    print(f'Total wall time: {wall_time:.3f}, Main process cpu time: {cpu_time:.3f}')
     if worker_stats:
         print_stats_info(worker_times, width=12)
